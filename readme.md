@@ -34,8 +34,8 @@ settings file.
   other two. The figures are under [Run the pipeline](docs/getting-started.md#4-run-the-pipeline) in the getting-started guide.
 - **What you get.** A database of detections for each detector, summary tables and charts,
   and a review app that plays each detection's clip so you can accept or reject it.
-- **Licence.** This project's code is MIT. The BirdNET models are CC BY-NC-SA 4.0, a
-  non-commercial licence: see [Licence](#licence).
+- **Licence.** This project's code is licensed under the MIT License. The BirdNET models are CC
+  BY-NC-SA 4.0, a non-commercial licence: see [Licence](#licence).
 - **You need** conda, ffmpeg and, for the full run, an internet connection.
 - **Tested on.** The pipeline has been run on macOS only. The review app runs there too, and
   in a Docker container built on Debian (the `python:3.11-slim` image).
