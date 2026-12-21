@@ -1,0 +1,51 @@
+{# The progress block of the species page: one row per detector with detections, its verdict
+   tally and its precision estimate. /api/progress renders it again after every save, from its
+   own context, so a new variable here goes into api_progress() too. #}
+{% for d in per_detector if d.total %}
+<p class="rp-row {{ 'done' if d.complete }}" data-detector="{{ d.detector }}"
+   data-reviewed="{{ d.reviewed }}" data-total="{{ d.total }}" data-more="{{ d.more_needed }}">
+  <span class="rp-det">{{ d.label }}</span>
+  {% if d.added %}
+  reviewed <b class="rp-reviewed">{{ "{:,}".format(d.reviewed) }}</b>
+  <span class="rp-sub">of {{ "{:,}".format(d.total) }} added</span>
+  {% else %}
+  reviewed <b class="rp-reviewed">{{ "{:,}".format(d.reviewed) }}</b>
+  <span class="rp-sub">of {{ "{:,}".format(d.total) }}</span> ·
+  <span class="rp-stage" title="This detector's {{ "{:,}".format(d.total) }} detections of the species are reviewed in a preset random order. A pilot of {{ review_pilot }} fixes how many the precision estimate needs; a clip reviewed anywhere in the order, from any mode or under another species' clip, counts without a listen. Stage {{ d.plan.stage }}: {{ "{:,}".format(d.plan.run) }} reviewed in a row from the start, {{ "{:,}".format(d.plan.total) }} to review in all.">{{ d.stage_text }}</span>
+  <span class="rp-bar"><span class="rp-fill"
+    style="width: {{ (100 * d.done / d.plan.total)|round(1) if d.plan and d.plan.total else 0 }}%"></span></span>
+  {% endif %}
+</p>
+{% if d.reviewed %}
+<p class="rp-verdicts"><span class="ok" title="accept"><b>{{ d.accept }}</b>&nbsp;✓</span><span class="likely" title="likely"><b>{{ d.likely }}</b>&nbsp;≈</span><span class="maybe" title="uncertain"><b>{{ d.uncertain }}</b>&nbsp;?</span><span class="bad" title="reject"><b>{{ d.reject }}</b>&nbsp;✗</span></p>
+{% endif %}
+{% if d.estimate %}
+{% set f = d.estimate %}
+<p class="rp-precision {{ 'provisional' if not d.complete }}" data-detector="{{ d.detector }}"
+   title="Precision of all {{ "{:,}".format(d.total) }} detections: the {{ "{:,}".format(f.verified) }} reviewed clips at their verdict, the {{ "{:,}".format(f.unverified) }} unreviewed at the rate of the run ({{ f.run_good }} of {{ f.run }} correct). {{ (100 * review_confidence)|round|int }}% interval {{ (100 * f.ci_low)|round|int }}–{{ (100 * f.ci_high)|round|int }}%. Floor {{ (100 * f.lower)|round|int }}% (accept only) · ceiling {{ (100 * f.upper)|round|int }}% (if every uncertain were real) · {{ (100 * f.pct_uncertain)|round|int }}% of verdicts uncertain.{% if not d.complete %} Provisional until the stage reads Finished.{% endif %}">
+  <span class="pp-track">
+    <span class="pp-span" style="left: {{ (100 * f.lower)|round(1) }}%; width: {{ (100 * (f.upper - f.lower))|round(1) }}%"></span>
+    <span class="pp-ci" style="left: {{ (100 * f.ci_low)|round(1) }}%; width: {{ (100 * (f.ci_high - f.ci_low))|round(1) }}%"></span>
+    <span class="pp-point" style="left: {{ (100 * f.point)|round(1) }}%"></span>
+  </span>
+  precision <b>{{ (100 * f.point)|round|int }}%</b>
+  <span class="rp-sub">{{ (100 * review_confidence)|round|int }}% interval {{ (100 * f.ci_low)|round|int }}–{{ (100 * f.ci_high)|round|int }}% · run {{ "{:,}".format(f.run) }}{% if f.known_beyond %} + {{ "{:,}".format(f.known_beyond) }} known{% endif %}{% if d.uncertain %} · {{ (100 * f.pct_uncertain)|round|int }}% uncertain{% endif %}</span>
+</p>
+{% if d.by_location|length > 1 %}
+<p class="rp-domains" title="The same sample read by location: reviewed clips at their verdict, the run's clips there for the rest. These are slices of the precision estimate above, with no target of their own.">
+  by location:
+  {% for g in d.by_location %}{{ g.label }} {% if g.point is none %}<span class="rp-sub">not yet sampled</span>{% else %}<b>{{ (100 * g.point)|round|int }}%</b> <span class="rp-sub">({{ g.run }})</span>{% endif %}{{ " · " if not loop.last }}{% endfor %}
+</p>
+{% endif %}
+{% if d.by_period|length > 1 %}
+<p class="rp-domains" title="The same sample read by recording period at each location. A gap of more than the period setting in recording dates starts a new period.">
+  by period:
+  {% for g in d.by_period %}{{ g.label }} {% if g.point is none %}<span class="rp-sub">not yet sampled</span>{% else %}<b>{{ (100 * g.point)|round|int }}%</b> <span class="rp-sub">({{ g.run }})</span>{% endif %}{{ " · " if not loop.last }}{% endfor %}
+</p>
+{% endif %}
+{% endif %}
+{% endfor %}
+{% if perch_unique_accepted %}
+<p class="rp-unique" title="Accepted or likely clips that only Perch detected. Evidence that Perch finds a real species here that the other detectors miss.">
+  Perch-only confirmed: <b>{{ perch_unique_accepted }}</b></p>
+{% endif %}

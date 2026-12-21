@@ -1,0 +1,38 @@
+# A minimal stack for a host with Docker. From bushchorus/, build the image and start it:
+#   docker build -f webapp/Dockerfile -t bushchorus:latest .
+#   docker compose -f webapp/docker-compose.yml up -d
+# deploy/compose.yml is the full stack, with every setting described. Its image is built
+# from the bundle webapp/deploy/make_bundle.py writes.
+services:
+  review:
+    image: bushchorus:latest
+    container_name: bushchorus
+    restart: unless-stopped
+    ports:
+      - "8000:8000"          # the container side is BUSHCHORUS_PORT
+    environment:
+      # The deployments under review, as comma-separated ids. Unset means all.
+      # BUSHCHORUS_BATCH: "<site>/<location>,<site>/<location>"
+      # The reviewer verdicts are recorded under. The slug is the stored key, so it
+      # stays the same for the life of the review store.
+      BUSHCHORUS_REVIEWER_ID: "reviewer"
+      BUSHCHORUS_REVIEWER: "Reviewer"
+      # More reviewers, as `slug:Display Name:email;…`. The Access team and AUD tag turn
+      # on Cloudflare Access token verification (webapp/identity.py).
+      # BUSHCHORUS_REVIEWERS: "sam:Sam:sam@example.com"
+      # BUSHCHORUS_ACCESS_TEAM: "<team>"
+      # BUSHCHORUS_ACCESS_AUD: "<aud tag>"
+      # The uid and gid the app runs as. Set them to the owner of the bind mounts.
+      # PUID: "1000"
+      # PGID: "1000"
+    volumes:
+      - reviews:/data                                    # reviews.sqlite and the clip cache
+      # Replace each /path/to/ with its host directory.
+      - "/path/to/backups:/backups"                      # reviews.sqlite snapshots (BUSHCHORUS_BACKUP_DIR)
+      - "/path/to/recordings:/audio:ro"                  # the recordings (BUSHCHORUS_NAS_AUDIO)
+      - "/path/to/deploy/data/results:/app/bushchorus/local/results:ro"  # the detection stores
+      - "/path/to/deploy/data/reports:/app/bushchorus/local/reports:ro"  # photo/reference credits, conservation status, inventory
+      - "/path/to/deploy/data/clips:/app/bushchorus/local/clips:ro"      # species photos + reference calls
+
+volumes:
+  reviews:                   # must be local disk, for SQLite's WAL

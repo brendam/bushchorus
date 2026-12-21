@@ -1,0 +1,35 @@
+# Curated domestic / feral animals for the Perch allowlist (TIER 1, strict).
+#
+# These are under-recorded on iNaturalist/ALA near a block (people don't log the
+# neighbour's dog or a paddock of sheep) but Perch knows them and they genuinely vocalise
+# on rural recordings. Scientific binomials, one per line; the builder intersects this with
+# Perch's classes, so any name Perch doesn't know is simply dropped (and reported in
+# unmatched_names.txt). '#' comments and blank lines ignored.
+#
+# Also corrects the pilot's canid mis-binning: Perch returned overseas congeners ("Coyote")
+# for local dogs/dingoes, so the AU canids are listed explicitly to keep them in the list.
+
+# canids
+Canis lupus              # dog / dingo (Canis lupus familiaris / dingo roll up to this)
+Canis familiaris         # alt label some taxonomies use for the domestic dog
+Vulpes vulpes            # Red Fox (confirmed in the pilot, night)
+
+# cat
+Felis catus
+
+# lagomorphs
+Oryctolagus cuniculus    # European Rabbit
+Lepus europaeus          # Brown Hare
+
+# domestic stock
+Bos taurus               # cattle
+Ovis aries               # sheep
+Capra hircus             # goat
+Sus scrofa               # pig (domestic + feral)
+Equus caballus           # horse
+
+# feral deer (central VIC)
+Cervus unicolor          # Sambar
+Dama dama                # Fallow Deer
+Cervus elaphus           # Red Deer
+Axis axis                # Chital

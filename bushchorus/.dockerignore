@@ -1,0 +1,29 @@
+# Build-context exclusions for webapp/Dockerfile. Docker applies them in order, so the
+# `!` re-includes must stay below the folder lines they carve from.
+**/__pycache__/
+**/*.pyc
+webapp/tests/
+webapp/deploy/
+models/
+logs/
+data/
+local/*
+*.sqlite
+*.wav
+*.WAV
+*.mp3
+.DS_Store
+
+# The curated species tables webapp/Dockerfile copies out of the excluded models/. Each is
+# named, so a new file under models/perch/ stays out of the build context.
+!models/perch/common_overrides.csv
+!models/perch/synonyms.csv
+
+# This installation's files the app reads, out of the excluded local/. The README keeps
+# the folder in every build context.
+!local/README.md
+!local/deployments.local.toml
+!local/models/perch/species_class.csv
+!local/models/perch/species_common.csv
+!local/models/perch/advisories.csv
+!local/webapp/templates/site/known-traps.html

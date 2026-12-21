@@ -1,0 +1,38 @@
+# Settings for pytest, ruff and pyright. There is no [project] table because nothing here
+# is installed as a package.
+#
+# Run the tests from this directory: python -m pytest -q
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "webapp/tests"]
+pythonpath = [".", "scripts"]
+markers = [
+    "realdata: reads the real detection stores under results/ (skips when they are absent; deselect with -m 'not realdata')",
+    "unknown_deployment: looks up deployment ids missing from config.DEPLOYMENTS (switches off _unknown_deployment_guard)",
+]
+filterwarnings = [
+    # Starlette removes deprecated APIs in its next release, so its deprecations fail the tests.
+    "error::starlette.exceptions.StarletteDeprecationWarning",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# First-party roots for isort (mirrors pytest's pythonpath).
+src = [".", "scripts"]
+extend-exclude = ["archive", "backups", "models", "reference_docs", "reports", "results"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+
+[tool.pyright]
+# The review webapp, the pipeline scripts, both test suites and the root modules. Run `pyright`
+# from this directory.
+include = ["webapp", "scripts", "tests", "config.py", "references.py", "location.py"]
+# The same roots as pytest's pythonpath and ruff's src.
+extraPaths = ["scripts"]
+pythonVersion = "3.11"      # the container's Python version (Dockerfile)
+typeCheckingMode = "basic"
+# The execution environment for tests/ resolves its imports from tests/ first.
+# So `from conftest import` there finds tests/conftest.py ahead of ./conftest.py.
+executionEnvironments = [{ root = "tests", extraPaths = [".", "scripts"] }]

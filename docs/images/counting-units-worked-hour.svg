@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 310" width="760" height="310" role="img" aria-labelledby="title desc">
+  <title id="title">The worked example: one species, one hour, three bouts</title>
+  <desc id="desc">A timeline of the 06:00 hour with three calling bouts a quarter of an hour apart: 30 seconds at 06:05, 12 seconds at 06:20 and 3 seconds at 06:35. Each bout is shown enlarged as its 3 s windows: ten, four and one, fifteen segment hits in all. Under them the units the same hour gives: 15 segment hits, 45 call seconds, 3 vocal events, 5 hits per event, and presence of 3 minutes, 1 hour and 1 day.</desc>
+  <style>
+    text { font: 15px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #22241f; }
+    .lbl { font-weight: 600; }
+    .small { font-size: 13px; }
+    rect.hour { fill: none; stroke: #22241f; stroke-width: 1.4; }
+    rect.bout { fill: #7fb069; }
+    rect.win { fill: #7fb069; fill-opacity: 0.55; stroke: #22241f; stroke-width: 1.2; }
+    line { stroke: #22241f; stroke-width: 1.2; }
+    line.zoom { stroke-dasharray: 3 3; stroke-width: 1; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #e8e9e3; } rect.hour { stroke: #e8e9e3; } rect.win { stroke: #e8e9e3; } line { stroke: #e8e9e3; }
+    }
+  </style>
+  <text class="lbl" x="60" y="24">The 06:00 hour at one deployment</text>
+  <rect class="hour" x="60" y="36" width="680" height="16"/>
+  <rect class="bout" x="116.7" y="36" width="6" height="16"/>
+  <rect class="bout" x="286.7" y="36" width="4" height="16"/>
+  <rect class="bout" x="456.7" y="36" width="3" height="16"/>
+  <text class="small" x="52" y="70">06:00</text>
+  <text class="small" x="104" y="70">06:05</text>
+  <text class="small" x="274" y="70">06:20</text>
+  <text class="small" x="444" y="70">06:35</text>
+  <text class="small" x="722" y="70">07:00</text>
+  <text class="small" x="60" y="106">bout 1 · 30 s · 10 windows</text>
+  <rect class="win" x="60" y="112" width="16" height="22"/><rect class="win" x="76" y="112" width="16" height="22"/><rect class="win" x="92" y="112" width="16" height="22"/><rect class="win" x="108" y="112" width="16" height="22"/><rect class="win" x="124" y="112" width="16" height="22"/><rect class="win" x="140" y="112" width="16" height="22"/><rect class="win" x="156" y="112" width="16" height="22"/><rect class="win" x="172" y="112" width="16" height="22"/><rect class="win" x="188" y="112" width="16" height="22"/><rect class="win" x="204" y="112" width="16" height="22"/>
+  <text class="small" x="300" y="106">bout 2 · 12 s · 4 windows</text>
+  <rect class="win" x="300" y="112" width="16" height="22"/><rect class="win" x="316" y="112" width="16" height="22"/><rect class="win" x="332" y="112" width="16" height="22"/><rect class="win" x="348" y="112" width="16" height="22"/>
+  <text class="small" x="470" y="106">bout 3 · 3 s · 1 window</text>
+  <rect class="win" x="470" y="112" width="16" height="22"/>
+  <text class="small" x="60" y="156">each box is one 3 s window scored for the species: one segment hit</text>
+  <text class="lbl" x="60" y="196">What the hour counts as</text>
+  <text x="60" y="222">segment hits <tspan class="lbl">15</tspan> · call seconds <tspan class="lbl">45</tspan> (15 × 3 s)</text>
+  <text x="60" y="246">vocal events <tspan class="lbl">3</tspan> (the bouts; windows merge across gaps of 5 s or less) · hits per event <tspan class="lbl">5</tspan></text>
+  <text x="60" y="270">presence: minutes <tspan class="lbl">3</tspan> · hours <tspan class="lbl">1</tspan> · days <tspan class="lbl">1</tspan></text>
+  <text class="small" x="60" y="296">individuals: not counted; one microphone cannot tell two birds in turn from one bird twice</text>
+</svg>

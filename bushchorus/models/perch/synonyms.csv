@@ -1,0 +1,21 @@
+scientific_name,canonical_name,kind,detector,note
+# Scientific-name synonyms. Each row merges scientific_name into canonical_name, the name
+# species are grouped on across detector stores. kind is taxonomy (a renamed species),
+# spelling (a misspelt label) or relabel (a detector label shown under another species' name).
+# detector and note apply to relabel rows only: detector is the store the label comes from,
+# and note is shown to reviewers on the How to review page. A relabel is a site decision. A
+# deployment where the synonym species occurs removes the row.
+# canonical_name must not appear as a scientific_name: the map is looked up once, so a chain
+# is not followed. Adding a row re-keys stored verdicts to canonical_name on the next
+# init_db, and removing it does not move them back. name_aliases.csv is a different table,
+# the external-lookup name for a Perch label.
+Calyptorhynchus funereus,Zanda funerea,taxonomy,,
+Accipiter fasciatus,Tachyspiza fasciata,taxonomy,,
+Chrysococcyx basalis,Chalcites basalis,taxonomy,,
+Chrysococcyx lucidus,Chalcites lucidus,taxonomy,,
+Litoria raniformis,Ranoidea raniformis,taxonomy,,
+Pseudophryne bibroni,Pseudophryne bibronii,spelling,,
+Litoria ewingii or verreauxii,Litoria verreauxii,relabel,frogs,"The frog detector's combined label for the two brown tree frogs, which cannot be told apart by ear. Its separate Southern Brown Tree Frog label is still its own species."
+# Species not recorded near the site, merged into the local species with the same call.
+Acanthiza ewingii,Acanthiza pusilla,relabel,perch,"A Tasmanian endemic with the Brown Thornbill's call; every one of its windows also carried Brown Thornbill."
+Pseudophryne semimarmorata,Pseudophryne bibronii,relabel,frogs,"No records within 20 km of the site and the same call as Bibron's Toadlet."

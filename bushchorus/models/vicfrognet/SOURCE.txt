@@ -1,0 +1,33 @@
+VicFrogNET: a frog-call classifier for 16 frog species native to Victoria, Australia
+====================================================================================
+
+This folder is where the model goes. Nothing of VicFrogNET is kept in this repository.
+
+What it is  : a custom classifier for BirdNET-Analyzer, built on the BirdNET V2.4 model
+Source      : Zenodo, DOI 10.5281/zenodo.17773400 (published 2025-12-01; the
+              concept DOI 10.5281/zenodo.17773399 resolves to the latest version)
+Licence     : CC BY 4.0
+Authors     : Kristian Bell, Thieu L. Phan, Martino E. Malerba (RMIT University),
+              Blake Edwards (Leading Edge Engineering Solutions)
+Paper       : Promise and pitfalls: variable performance of AI-assisted passive acoustic
+              monitoring of birds and frogs using BirdNET and VicFrogNET. Ecological
+              Informatics 94 (2026) 103644. DOI 10.1016/j.ecoinf.2026.103644
+              (open access, CC BY 4.0)
+
+What to download from the Zenodo record
+
+  VicFrogNET.zip (30 MB)
+      Unzip it here. It gives VicFrogNET/VicFrogNET.tflite with its labels, parameters
+      and sample counts. The frog detector needs it.
+
+  Training_data_with_700noise.zip (396 MB), optional (recommended)
+      Unzip it to training_data/ here. step07_vicfrognet_reference_clips.py installs
+      reference calls from it. It holds 28 three-second clips for each species, which
+      the paper describes as clear, typical calls (its section 2.1), and 700 noise clips.
+
+  Data.xlsx, Species level recall from 160 annotated segments.xlsx and the R scripts,
+  optional
+      The study's per-species precision and recall, which docs/confidence-thresholds.md
+      quotes.
+
+Take them all from the one record version, so the labels match the model.

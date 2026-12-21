@@ -1,0 +1,28 @@
+perch_name,search_name
+# Perch label -> the accepted/older name that GBIF, Xeno-canto and ALA index under.
+# Perch's eBird taxonomy uses recent genus splits; the external sources lag, so a
+# verbatim query finds no reference clip (and ALA fuzzy-matches to a wrong taxon).
+# Used by step06_reference_calls.py (clip lookup) and step10_conservation_status.py (status +
+# common name). Curated — automated GBIF/ALA synonymy does NOT cover these (checked
+# 2026-06-21). Each row verified to have Xeno-canto recordings under the search_name.
+# Add a row when a species gets no reference clip due to a name change.
+#
+# goshawks/sparrowhawk: genus Accipiter -> Tachyspiza (2024 split)
+Tachyspiza fasciata,Accipiter fasciatus
+Tachyspiza cirrocephala,Accipiter cirrocephalus
+Tachyspiza novaehollandiae,Accipiter novaehollandiae
+# Major Mitchell's Cockatoo: Cacatua -> Lophochroa
+Cacatua leadbeateri,Lophochroa leadbeateri
+# bronze-cuckoos: Chrysococcyx -> Chalcites
+Chalcites basalis,Chrysococcyx basalis
+Chalcites lucidus,Chrysococcyx lucidus
+# Pallid Cuckoo: Cacomantis -> Heteroscenes
+Heteroscenes pallidus,Cacomantis pallidus
+# The OTHER direction: our label is the OLDER name and Xeno-canto has moved on. Same
+# symptom (a verbatim query returns nothing, so the species reads as having no recordings)
+# but caused by XC being ahead of our labels rather than behind. Both verified by probe,
+# 2026-08-18: the old name returns 0, the new one returns a full pool.
+# Yellow-tailed Black-Cockatoo: Calyptorhynchus -> Zanda (XC has 100)
+Calyptorhynchus funereus,Zanda funerea
+# Buff-banded Rail: Gallirallus -> Hypotaenidia (XC has 29)
+Gallirallus philippensis,Hypotaenidia philippensis

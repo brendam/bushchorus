@@ -1,0 +1,37 @@
+{
+  // CANONICAL Markdown lint config (markdownlint-cli2) for every project in this home folder.
+  // markdownlint-cli2 only searches the working directory and BELOW — it does NOT
+  // walk above CWD — so this home-level file is not auto-inherited by repos. It is
+  // the master copy: copy it into each repo root as .markdownlint.jsonc. (It does
+  // apply to ad-hoc linting run from the home directory itself.) Same standard
+  // everywhere until there's a reason to diverge (decided 2026-06-18).
+  //
+  // Start from the default ruleset, then disable two style-preference rules.
+  "default": true,
+
+  // MD013 line-length: prose is intentionally not hard-wrapped — whole paragraphs
+  // sit on one line and the editor soft-wraps. Hard-wrapping also makes git diffs
+  // worse (a one-word edit reflows the whole paragraph).
+  "MD013": false,
+
+  // MD033 no-inline-html: <br> is allowed, the only way to put a line break inside a
+  // table cell; GitHub, VS Code and Obsidian all render it (decided 2026-10-26).
+  "MD033": { "allowed_elements": ["br"] },
+
+  // MD060 table-column-style: whitespace-aligned table pipes are cosmetic; tables
+  // render identically without the padding.
+  "MD060": false,
+
+  // MD025 single-title: notes carry BOTH a frontmatter `title:` (metadata for the
+  // knowledge-base indexer / FTS) AND a visible `# H1`. By default MD025 treats the
+  // frontmatter title as the document title and flags the H1 as a duplicate. Setting
+  // front_matter_title to "" disables frontmatter-title detection, so a single H1 is
+  // fine and the two fields coexist as intended.
+  "MD025": { "front_matter_title": "" },
+
+  // MD024 duplicate-heading: repeated section skeletons under different parents are
+  // deliberate (e.g. TODO files with In Progress/Up Next/Backlog/Done under each
+  // top-level goal). siblings_only still flags true duplicates at the same level
+  // (decided 2026-07-07).
+  "MD024": { "siblings_only": true }
+}

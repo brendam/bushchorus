@@ -1,0 +1,50 @@
+# Audio files, at any depth.
+*.wav
+*.WAV
+*.mp3
+*.m4a
+*.aac
+*.ogg
+*.flac
+
+# The recordings tree. Only the example deployment is tracked.
+/data/*
+!/data/example-site/
+
+# The sidecar holding a deployment's precise coordinates (location.py).
+/data/**/DEPLOYMENT*.private.txt
+
+# Staging folder for card copies before their files move into data/.
+/inbox/
+
+# Re-fetched reference recordings staged for comparison.
+/bushchorus/reference-refetch/
+
+# SQLite stores anywhere in the repository.
+*.sqlite
+
+# Classifier model files. models/vicfrognet/SOURCE.txt names the download.
+*.tflite
+
+# Per-run logs and perf.csv from the classifier runs.
+/bushchorus/logs/
+
+__pycache__/
+*.pyc
+.DS_Store
+
+.claude/
+
+# The web app's Docker build context, written by make_bundle.py.
+/bushchorus/webapp/deploy/build.tar.gz
+# The build version file make_bundle.py puts in the archive.
+/bushchorus/webapp/_version.txt
+
+# Clones of the Open Acoustic Devices repositories, each its own repository.
+/OAD_Code/
+
+# This installation's own material (config.LOCAL): the registry, site profiles, the
+# pipeline's outputs, the deploy overlay and the private-strings list. Only the README that
+# explains the folder is tracked.
+/bushchorus/local/*
+!/bushchorus/local/README.md

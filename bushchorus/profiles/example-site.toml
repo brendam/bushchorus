@@ -1,0 +1,29 @@
+# Species-list profile for example-site, the deployment in deployments.example.toml.
+# perch_build_allowlist.py --site-profile example-site reads [location], [sources], [params].
+# config.site_exclusions() reads [exclude] for deployments whose site id is this file's name.
+#
+# A new site copies this file to profiles/<site>.toml, changes [location] and runs
+# perch_build_allowlist.py --site-profile <site>. Outside Australia, enable only "inat" and
+# "birdnet". The other sources are Australian.
+
+[location]
+lat = -36.76
+lon = 144.28
+radius_km = 25          # occurrence radius
+
+[sources]
+# ala, inat: occurrence records within the radius. birdnet: BirdNET's range-filter list.
+# vicfrognet: south-eastern Australian frogs. curated: the [params] curated file.
+enabled = ["ala", "birdnet", "vicfrognet", "curated"]
+
+[params]
+inat_min_count = 2
+sf_thresh = 0.01
+iconic_taxa = ["Aves", "Amphibia", "Mammalia", "Reptilia"]
+curated = "models/perch/au_feral_canids.txt"
+name_aliases = "profiles/name_aliases.txt"
+
+[exclude]
+# Dropped from every detector's results at aggregation (step03_aggregate.py). Raw
+# detections keep them: delete a name and re-aggregate to restore its detections.
+species = []

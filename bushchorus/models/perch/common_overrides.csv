@@ -1,0 +1,57 @@
+scientific_name,common_name
+# Display-name corrections, keyed on scientific name. db.display_name_for() reads this table
+# first, before the store's common_name and species_common.csv. Add a row where the name shown
+# is wrong or missing. Taxonomic class corrections are in class_overrides.csv.
+#
+# ALA resolves the genus Tachyspiza to a plant.
+Tachyspiza cirrocephala,Collared Sparrowhawk
+Tachyspiza fasciata,Brown Goshawk
+Tachyspiza novaehollandiae,Grey Goshawk
+# ALA returns no common name for the genus Ranoidea.
+Ranoidea raniformis,Growling Grass Frog
+# The plain feral-species names where ALA's differ.
+Vulpes vulpes,Red Fox
+Bos taurus,Cattle
+# ALA files the dingo under Canis familiaris. Perch has no separate dingo class.
+Canis familiaris,Dingo/Dog
+# Australian spelling of the detector's name, Gray Wolf.
+Canis lupus,Grey Wolf
+# Frog names in local use where ALA's name differs.
+Limnodynastes dumerilii,Pobblebonk
+Litoria verreauxii,Whistling Tree Frog
+# The canonical name of a relabel row in synonyms.csv. Without it the relabelled store's own
+# common name can show for the merged species.
+Acanthiza pusilla,Brown Thornbill
+# BirdLife Australia names, generated from the status=apply rows of common_names_au.csv.
+Acrocephalus australis,Australian Reed-Warbler
+Anas gracilis,Grey Teal
+Anser anser,Greylag Goose
+Burhinus grallarius,Bush Stone-curlew
+Chenonetta jubata,Australian Wood Duck
+Chlidonias leucopterus,White-winged Black Tern
+Chloris chloris,Common Greenfinch
+Colluricincla harmonica,Grey Shrike-thrush
+Columba livia,Rock Dove
+Coracina novaehollandiae,Black-faced Cuckoo-shrike
+Coracina papuensis,White-bellied Cuckoo-shrike
+Cracticus torquatus,Grey Butcherbird
+Eudynamys orientalis,Eastern Koel
+Eurystomus orientalis,Oriental Dollarbird
+Gelochelidon nilotica,Common Gull-billed Tern
+Malurus assimilis,Purple-backed Fairy-wren
+Malurus cyaneus,Superb Fairy-wren
+Malurus leucopterus,White-winged Fairy-wren
+Malurus splendens,Splendid Fairy-wren
+Microeca fascinans,Jacky Winter
+Mirafra javanica,Horsfield's Bushlark
+Myzomela sanguinolenta,Scarlet Honeyeater
+Neochmia temporalis,Red-browed Finch
+Phasianus colchicus,Common Pheasant
+Pluvialis fulva,Pacific Golden Plover
+Pomatostomus temporalis,Grey-crowned Babbler
+Rhipidura albiscapa,Grey Fantail
+Rhipidura leucophrys,Willie Wagtail
+Stipiturus malachurus,Southern Emu-wren
+Strepera versicolor,Grey Currawong
+Turdus merula,Common Blackbird
+Turnix varius,Painted Button-quail

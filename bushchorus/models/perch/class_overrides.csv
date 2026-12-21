@@ -1,0 +1,23 @@
+# Curated taxonomic-class overrides for build_species_class.py.
+# These win over the auto-classification. They fix name-alignment gaps where Perch's
+# (newer, eBird-derived) taxonomy doesn't match the BirdNET 6K labels or VicFrogNET, so a
+# bird/frog would otherwise fall through to "other". One `scientific_name,class` per line.
+scientific_name,class
+# --- birds: Perch genus/synonym differs from BirdNET labels ---
+Cacatua leadbeateri,bird
+Chalcites basalis,bird
+Chalcites lucidus,bird
+Columba leucomela,bird
+Dromaius novaehollandiae,bird
+Geopelia cuneata,bird
+Heteroscenes pallidus,bird
+Psephotellus varius,bird
+Spilopelia chinensis,bird
+Tachyspiza cirrocephala,bird
+Tachyspiza fasciata,bird
+Tachyspiza novaehollandiae,bird
+Tyto javanica,bird
+Zanda funerea,bird
+# --- frogs: Perch name differs from VicFrogNET labels ---
+Pseudophryne bibronii,frog
+Ranoidea raniformis,frog

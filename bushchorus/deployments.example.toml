@@ -1,0 +1,13 @@
+# An example registry of towns and deployments. config.py reads it only when
+# deployments.local.toml is absent. Copy it to that name and edit the copy.
+# [towns] maps a site to the fallback [lat, lon] for a deployment that gives none.
+# A [[deployment]] needs site and location. Its other keys are the keyword arguments of
+# config._deployment(), and path defaults to "<site>/<location>".
+[towns]
+"example-site" = [-36.76, 144.28]
+
+[[deployment]]
+site = "example-site"
+location = "example-location"
+source = "ad-hoc"
+notes = "example: a one-off phone recording made to identify a bird"

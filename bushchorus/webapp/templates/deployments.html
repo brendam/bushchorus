@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Storage{% endblock %}
+{% block form_action %}/deployments{% endblock %}
+{% block scope_switch %}{% endblock %}
+
+{% block content %}
+<section class="manager">
+  <h1>Deployment storage</h1>
+  <p class="muted">Raw audio stays on the processing machine while a deployment is under
+    review. Once it's signed off, its local copy can be removed where a complete mirror
+    exists, so it stays reviewable either way.</p>
+  <p class="muted small">Removing it is a <b>manual step on that machine</b>:
+    {{ offload_hint }} The sign-off feed (<code>/api/storage/signed-off</code>) lists what is
+    safe to remove. This page records sign-offs and backups; it never removes audio.</p>
+  {% if msg %}<p class="flash">{{ msg }}</p>{% endif %}
+
+  <div class="backup-bar">
+    <button type="button" id="backup-now">Back up now</button>
+    <span class="muted small">Snapshot the review database (verdicts + history) — a
+      timestamped copy is written to the backups folder.</span>
+  </div>
+
+  <h2>Precision table</h2>
+  <p class="muted small">One row per detector and species over all data: the estimate and
+    its interval, how far the review has got, the rates where another detector agrees and
+    where the detector is alone, and the blind re-listen agreement. Your own verdicts.
+    {% for c in classes %}<a href="/api/precision.csv?cls={{ c }}&scope=all">{{ class_labels.get(c, c) }} (CSV)</a>{{ " · " if not loop.last }}{% endfor %}</p>
+
+  {# Reviewers' reports on reference clips, open until the owner replaces or pins the clip
+     and marks the report handled. #}
+  <h2>Reference clip reports</h2>
+  {% if reference_reports %}
+  <table class="refreports">
+    <thead><tr><th>When</th><th>Species</th><th>Clip</th><th>Reasons</th><th>Comment</th><th>By</th><th></th></tr></thead>
+    <tbody>
+      {% for r in reference_reports %}
+      <tr data-report-id="{{ r.id }}">
+        <td class="small"><time class="utc" datetime="{{ r.created_at or '' }}">{{ (r.created_at or '')[:16]|replace('T', ' ') }} UTC</time></td>
+        {% set sp = report_species.get(r.scientific_name) %}
+        <td>{% if sp and sp.common_name %}<a href="/species/{{ sp.common_name|urlencode }}?cls={{ sp.cls }}&scope=all" title="{{ r.scientific_name }}">{{ sp.label.rsplit(" (", 1)[0] }}</a>{% else %}{{ r.scientific_name }}{% endif %}</td>
+        <td class="small">{{ r.clip_file }}{% if r.clip_index is not none %} <span class="muted">(#{{ r.clip_index + 1 }})</span>{% endif %}</td>
+        <td>{% for k in r.reasons %}<span class="refrep-reason">{{ report_reasons.get(k, k) }}</span> {% endfor %}</td>
+        <td class="small">{{ r.comment or '' }}</td>
+        <td class="small">{{ r.reporter_id }}</td>
+        <td><button type="button" class="refrep-handle" title="Mark this report dealt with (clip replaced or pinned)">handled</button></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted small">No open reports. Reviewers can report a reference clip from the
+    <i>report</i> link on any reference panel.</p>
+  {% endif %}
+
+  <h2>Deployments</h2>
+  <table>
+    <thead>
+      <tr><th>Deployment</th><th>Source</th>
+        <th class="num">On NAS</th>
+        <th class="num">Local on disk</th>
+        <th>State</th>
+        <th class="num">Review</th>
+        <th>Sign-off</th></tr>
+    </thead>
+    <tbody>
+      {% for d in rows %}
+      <tr>
+        <td>{{ d.id }}</td>
+        <td class="small">{{ d.source }}</td>
+        <td class="num">{% if d.on_nas is none %}<span class="state state-nas-unknown"
+            title="The NAS mount is present but this process cannot read it. On macOS an SMB share is private to the account that mounted it, so the mirror may exist. Remount the share as this user to find out.">NAS unreadable</span>{% elif d.on_nas %}✓ {{ "{:,}".format(d.nas_file_count) }} files{% else %}<span class="bad">—</span>{% endif %}</td>
+        <td class="num">{{ d.on_disk_mb }} MB
+          {% if d.logical_mb and d.on_disk_mb < d.logical_mb %}<span class="muted small">/ {{ d.logical_mb }}</span>{% endif %}</td>
+        <td><span class="state state-{{ d.state }}">{{ d.state }}</span></td>
+        <td class="num">
+          {% set pct = (100 * d.reviewed / d.review_target) if d.review_target else 0 %}
+          {{ d.reviewed }}/{{ d.review_target }}
+          <span class="bar"><span style="width: {{ pct }}%"></span></span>
+        </td>
+        <td class="signoff">
+          <form method="post" action="/deployments/signoff">
+            <input type="hidden" name="cls" value="{{ cls }}">
+            <input type="hidden" name="dep_id" value="{{ d.id }}">
+            {% if d.signed_off %}
+            <span class="state state-local" title="signed off by {{ d.signoff_by }} at {{ (d.signoff_at or '')[:16]|replace('T',' ') }} UTC" data-signoff-by="{{ d.signoff_by }}" data-signoff-at="{{ d.signoff_at or '' }}">signed ✓</span>
+            <button name="signed_off" value="0" class="link" title="clear sign-off">undo</button>
+            {% else %}
+            <input type="hidden" name="signed_off" value="1">
+            {# An unreadable mirror (d.on_nas is None) disables sign-off as an absent one does.
+               /deployments/signoff does not re-check the mirror. #}
+            <button {{ 'disabled' if not d.on_nas }}
+              title="{% if d.on_nas is none %}NAS unreadable, so a mirror cannot be confirmed. Remount the share as this user.{% elif d.on_nas %}mark safe to remove the local copy{% else %}no NAS mirror — keep the local copy{% endif %}">Sign off</button>
+            {% endif %}
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>wireBackup(); wireLocalTimes();</script>
+{% endblock %}

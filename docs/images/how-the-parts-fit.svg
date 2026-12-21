@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 136" width="760" height="136" role="img" aria-labelledby="title desc">
+  <title id="title">How the parts fit</title>
+  <desc id="desc">The detectors turn recordings into detections; the detections feed the reports and the review app, whose verdicts give each detector's precision.</desc>
+  <style>
+    text { font: 17px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #22241f; }
+    path { stroke: #22241f; stroke-width: 1.6; fill: none; }
+    marker path { fill: #22241f; stroke: none; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #e8e9e3; }
+      path { stroke: #e8e9e3; }
+      marker path { fill: #e8e9e3; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z"/>
+    </marker>
+  </defs>
+  <text x="10" y="46">recordings</text>
+  <path d="M 108 40 H 148" marker-end="url(#arrow)"/>
+  <text x="158" y="46">detectors</text>
+  <path d="M 246 40 H 286" marker-end="url(#arrow)"/>
+  <text x="296" y="46">detections</text>
+  <path d="M 394 40 H 434" marker-end="url(#arrow)"/>
+  <text x="444" y="46">reports</text>
+  <path d="M 344 58 V 100 H 384" marker-end="url(#arrow)"/>
+  <text x="394" y="106">review app</text>
+  <path d="M 490 100 H 530" marker-end="url(#arrow)"/>
+  <text x="540" y="106">verdicts</text>
+  <path d="M 612 100 H 652" marker-end="url(#arrow)"/>
+  <text x="662" y="106">precision</text>
+</svg>

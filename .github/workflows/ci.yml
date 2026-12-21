@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: bushchorus
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: bushchorus/requirements.lock.txt
+      - name: Install ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - name: Install the locked packages, leaving out the detector libraries
+        run: |
+          grep -v -i -E '^(bioacoustics-model-zoo|birdnet_analyzer|tensorflow|tensorflow-hub|tf_keras|keras|torch|torchvision|torchmetrics|lightning|pytorch-lightning|opensoundscape)==' \
+            requirements.lock.txt > "$RUNNER_TEMP/ci-lock.txt"
+          pip install --no-deps -r "$RUNNER_TEMP/ci-lock.txt" -r requirements-dev.txt
+          pip install ruff==0.16.8 pyright==1.1.411
+      - name: Tests
+        run: python -m pytest -q -rs
+        env:
+          BUSHCHORUS_PREWARM: "0"
+      - name: Ruff
+        run: ruff check .
+      - name: Pyright, leaving out the two scripts that import the detector libraries
+        run: >
+          pyright webapp tests config.py references.py location.py
+          $(ls scripts/*.py | grep -v -e scripts/perch_infer.py -e scripts/build_species_class.py)

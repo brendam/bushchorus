@@ -1,0 +1,472 @@
+{% extends "base.html" %}
+{% from "_macros.html" import model_badge with context %}
+{% block title %}{{ detail.display_name or detail.common_name }} — {{ class_labels[cls] }}{% endblock %}
+{% block form_action %}/species/{{ detail.common_name|urlencode }}{% endblock %}
+
+{% block content %}
+{% set q = "cls=" ~ cls ~ "&scope=" ~ scope ~ "&sort=" ~ sort %}
+<nav class="crumbs">
+  <a href="/?{{ q }}">← All species</a>
+  <span class="spacer"></span>
+  {% if prev_sp %}<a href="/species/{{ prev_sp|urlencode }}?{{ q }}">‹ {{ prev_label or prev_sp }}</a>{% else %}<span class="muted">‹ start</span>{% endif %}
+  {% if next_sp %}<a href="/species/{{ next_sp|urlencode }}?{{ q }}">{{ next_label or next_sp }} ›</a>{% else %}<span class="muted">end ›</span>{% endif %}
+</nav>
+
+<section class="species-head">
+  <div class="photo-wrap">
+    <img class="photo" src="/photo/{{ asset_profile }}/{{ detail.common_name|urlencode }}" alt="{{ detail.common_name }}">
+    {% if has_photo and photo_credit %}
+    <p class="credit">Photo:
+      {% if photo_credit.author %}{{ photo_credit.author }} · {% endif %}
+      {% if photo_credit.page_url %}<a href="{{ photo_credit.page_url }}" target="_blank" rel="noopener">{{ photo_credit.license }}</a>{% else %}{{ photo_credit.license }}{% endif %}
+    </p>
+    {% endif %}
+  </div>
+  <div class="meta">
+    <h1>{{ detail.display_name or detail.common_name }}</h1>
+    <p class="sci">{{ detail.scientific_name }}</p>
+    {% if conservation.available %}
+    <p class="constatus sev-{{ conservation.severity }}" title="{{ conservation.title }}">
+      {{ conservation.label }}{% if conservation.url %} · <a href="{{ conservation.url }}" target="_blank" rel="noopener">ALA</a>{% endif %}
+    </p>
+    {% endif %}
+    <p class="summary"><b>{{ "{:,}".format(detail.total) }}</b> detections ·
+      seen at <b>{{ detail.locations|length }}</b> location(s) · scope: {{ scope_label }}</p>
+    {# updateDetectorProgress in app.js re-renders this block from /api/progress with these
+       data attributes after each save. #}
+    <div class="review-progress" id="review-progress" data-sci="{{ detail.scientific_name }}"
+       data-common="{{ detail.common_name }}" data-cls="{{ cls }}" data-scope="{{ scope }}"
+       title="Per detector: how far this species' review has got and the precision estimated so far, to ±{{ (review_margin * 100)|round|int }}% at {{ (review_confidence * 100)|round|int }}%. Each verdict counts for the detector that made the detection.">
+      {% include "_progress.html" %}
+    </div>
+    {% if advisory %}
+    {# Confusion-pair advisory from models/perch/advisories.csv (db.advisory_for), shown as
+       guidance only. #}
+    <aside class="advisory" role="note">
+      <span class="advisory-tag">Heads-up</span>
+      <span class="advisory-text">{{ advisory }}</span>
+    </aside>
+    {% endif %}
+    <ul class="locs">
+      {% for l in detail.locations %}
+      <li><a href="/?cls={{ cls }}&scope={{ l.deployment_id }}&sort={{ sort }}">{{ l.deployment_id }}</a>
+          <span class="num">{{ "{:,}".format(l.n) }}</span></li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div class="species-charts" id="species-charts"
+       data-cls="{{ cls }}" data-scope="{{ scope }}"
+       data-species="{{ detail.common_name }}">
+    {# data-cols names the columns of the screen-reader table app.js builds under each chart,
+       one name per value in a data row. #}
+    <figure><figcaption>By hour <span class="sub">(local time)</span></figcaption><canvas data-chart="activity_by_hour" data-type="bar" data-cols="Hour,Detections"></canvas><div class="chart-legend bright-legend" title="Each bar stacks its detections by sky brightness at the time, darkest at the bottom, so a 7 am bar shows how many of its calls came before first light.">🌙 night <span class="bright-scale" aria-hidden="true"></span> day ☀️</div></figure>
+    <figure><figcaption>Over time</figcaption><canvas data-chart="over_time" data-type="line" data-cols="Date,Detections"></canvas></figure>
+  </div>
+</section>
+
+{# Other reviewers' verdict badges for one clip, hidden until applyOthers in app.js shows them. #}
+{% macro other_badges(others) -%}
+{% if others %}<span class="others" hidden>{% for o in others %}<span class="other-badge v-{{ o.verdict }}" data-reviewer="{{ o.reviewer_id }}" data-verdict="{{ o.verdict }}" title="{{ o.reviewer }}: {{ o.verdict }}{% for k in o.annotations %} · {{ annotation_labels.get(k, k) }}{% endfor %}{% if o.remarks %} · “{{ o.remarks }}”{% endif %}{% if o.confirmed_from %} · confirmed {{ o.confirmed_from }}{% endif %} · {{ (o.updated_at or '')[:16]|replace('T', ' ') }}"><b>{{ o.reviewer }}</b> {{ 'note only' if o.verdict == 'not-reviewed' else o.verdict }}{% if 'follow-up' in o.annotations %} ⚑{% endif %}{% if o.remarks %} <i class="other-note">{{ o.remarks }}</i>{% endif %}{% if o.verdict != 'not-reviewed' %}<button type="button" class="confirm-btn" data-from-reviewer="{{ o.reviewer_id }}" title="Records the same verdict as your own, counted in your own precision estimates. To disagree, press a different verdict.">confirm</button>{% endif %}</span>{% endfor %}</span>{% endif %}
+{%- endmacro %}
+
+<section class="clips" data-by="{{ by }}">
+  {# Labels for the status filter. flagged selects clips with the follow-up annotation. #}
+  {% set status_labels = {'': 'All', 'not-reviewed': 'Not reviewed', 'accept': 'Accept', 'likely': 'Likely', 'uncertain': 'Uncertain', 'reject': 'Reject', 'flagged': '⚑ Flagged'} %}
+  {# The active filters, carried through the mode and page-size links. The cursor is left out,
+     so a switch starts at the first page. #}
+  {% set filterq = "&status=" ~ status ~ "&q=" ~ search|urlencode ~ ("&by=" ~ by if by else "") %}
+  {# The reviewer whose verdicts the status and comment filters read, the reader's own by
+     default. Offered only when another reviewer has reviews. #}
+  {% macro by_select() -%}
+  {% if other_reviewers %}
+  <label class="by-ctl{{ ' active' if by }}" title="Whose verdicts the status / comment filter reads">by
+    <select name="by" onchange="this.form.submit()">
+      <option value="" {{ 'selected' if not by }}>me</option>
+      {% for r in other_reviewers %}
+      <option value="{{ r.reviewer_id }}" {{ 'selected' if r.reviewer_id == by }}>{{ r.display_name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  {%- endmacro %}
+  <div class="display-settings">
+    {% if clips %}
+    <label class="cospecies-default-ctl" title="Expand or collapse the other-species rows under every clip by default (remembered in this browser)">
+      <input type="checkbox" id="cospecies-default" checked> show other species in each window</label>
+    {% endif %}
+    {% if other_reviewers %}
+    <label class="others-ctl" title="Show other reviewers' verdicts on each clip as badges. Off by default so your first listen is your own. Remembered in this browser.">also show verdicts by
+      <select class="others-select">
+        <option value="">nobody (just mine)</option>
+        {% for r in other_reviewers %}
+        <option value="{{ r.reviewer_id }}">{{ r.display_name }}</option>
+        {% endfor %}
+        {% if other_reviewers|length > 1 %}<option value="*">all reviewers</option>{% endif %}
+      </select>
+    </label>
+    {% endif %}
+  </div>
+  {% if has_reference %}
+  <div class="ref-spec-panel">
+    <div class="ref-spec-head">
+      <button type="button" class="play-btn" aria-label="Play">▶</button>
+      <span class="play-time">0:00</span>
+      <span class="reflabel">{{ detail.display_name or detail.common_name }} — reference call</span>
+      {% if reference_count and reference_count > 1 %}
+      <span class="ref-switch">{% for i in range(reference_count) %}<button type="button" class="ref-clip-btn{{ ' on' if i == 0 }}" data-clip-index="{{ i }}">{{ i + 1 }}</button>{% endfor %}</span>
+      {% endif %}
+      {% if reference_clip_credits %}
+      {# One credit per reference clip, shown by the switcher (data-clip-index). openRefPopup in
+         app.js builds the same markup for the popup, so change both together. #}
+      <span class="credit refcredit">{% for rc in reference_clip_credits %}<span class="refcredit-item{{ ' on' if loop.first }}" data-clip-index="{{ loop.index0 }}">{% if rc.unavailable %}<span class="credit-missing" title="No credit is recorded for this clip, so no recordist is named.">{{ rc.display }}</span>{% else %}{{ rc.display }}{% endif %}{% if rc.licence %}, <span class="lic{{ ' lic-nd' if rc.nd }}"{% if rc.nd %} title="No-derivatives licence: this recording may not be distributed as an edited excerpt."{% endif %}>{{ rc.licence }}</span>{% endif %}{% if rc.trimmed %} <span class="trimflag{{ ' trimflag-nd' if rc.nd }}" title="This clip is a trimmed excerpt{% if rc.source_length_s %} of a {{ rc.source_length_s }}s recording{% endif %}{% if rc.trim_start_s %}, from {{ rc.trim_start_s }}s{% endif %}{% if rc.nd %}, a derivative work this licence forbids{% endif %}">trimmed</span>{% endif %}{% if rc.record %} <a href="{{ rc.record }}" target="_blank" rel="noopener">src</a>{% endif %}</span>{% endfor %}</span>
+      {% elif reference_credit and reference_credit.display %}
+      <span class="credit refcredit">{{ reference_credit.display }}{% if reference_credit.record %} · <a href="{{ reference_credit.record }}" target="_blank" rel="noopener">source</a>{% endif %}</span>
+      {% endif %}
+      {# Report link for the clip the switcher shows (openRefReport in app.js). #}
+      <a href="#" class="ref-report" title="Report a problem with this reference clip: wrong species, silent, noise, mimicry, or not the call heard here.">report</a>
+</div>
+    <div class="ref-spec-host"
+         data-ref-src="/audio/reference?profile={{ asset_profile }}&common_name={{ detail.common_name|urlencode }}"></div>
+  </div>
+  {% endif %}
+  {# The listen-to-another-species menu (wireRefListenOther in app.js), shown even when this
+     species has no reference of its own. #}
+  <p class="ref-listen-other">
+    <label>listen to another species:
+      <select id="ref-listen-other" data-profile="{{ asset_profile }}" data-q="{{ q }}">
+        <option value="">choose a species…</option>
+      </select>
+    </label>
+  </p>
+  <div class="cliptools">
+    <span class="clipctl">
+      <span class="cliplabel">Clips</span>
+      <span class="rulebtns">
+        {# The per-detector random modes (draw_from) are offered in the draw from menu below. #}
+        {% for m in clip_modes if not m.draw_from %}
+        {% set on = (m.key == mode) or (m.key == 'random' and rule == 'random') %}
+        {# Random keeps its draw-from choice. The All filters stay out of it. #}
+        {% set m_key = mode if (m.key == 'random' and rule == 'random') else m.key %}
+        {% set m_filterq = "" if m.key == 'random' else filterq %}
+        {% if m.enabled %}
+        <a class="rulebtn {{ 'on' if on }}"
+           href="/species/{{ detail.common_name|urlencode }}?cls={{ cls }}&scope={{ scope }}&sort={{ sort }}&mode={{ m_key }}&n={{ n }}{{ m_filterq }}" title="{{ m.help }}">{{ m.label }}</a>
+        {% else %}
+        <span class="rulebtn off" title="no {{ m.label }} clips for this species">{{ m.label }}</span>
+        {% endif %}
+        {% endfor %}
+      </span>
+      <form class="nctl" method="get" action="/species/{{ detail.common_name|urlencode }}">
+        <input type="hidden" name="cls" value="{{ cls }}">
+        <input type="hidden" name="scope" value="{{ scope }}">
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <input type="hidden" name="mode" value="{{ mode }}">
+        <input type="hidden" name="status" value="{{ status }}">
+        <input type="hidden" name="q" value="{{ search }}">
+        {% if by %}<input type="hidden" name="by" value="{{ by }}">{% endif %}
+        <label>{{ 'per page' if rule == 'all' else 'show' }}
+          <select name="n" onchange="this.form.submit()" title="How many clips to show at a time">
+            {% for opt in clip_n_options %}
+            <option value="{{ opt }}" {{ 'selected' if opt == n }}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </form>
+      {% if rule == 'all' %}
+      <form class="filterctl" method="get" action="/species/{{ detail.common_name|urlencode }}">
+        <input type="hidden" name="cls" value="{{ cls }}">
+        <input type="hidden" name="scope" value="{{ scope }}">
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <input type="hidden" name="mode" value="{{ mode }}">
+        <input type="hidden" name="n" value="{{ n }}">
+        <label>status
+          <select name="status" onchange="this.form.submit()" title="Only clips with this verdict, or with none yet. Flagged lists the ⚑ follow-ups.">
+            {% for val, lbl in status_labels.items() %}
+            <option value="{{ val }}" {{ 'selected' if val == status }}>{{ lbl }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="comment-search" title="Substring match on your remarks. A single * finds every clip with any remark at all.">comment
+          <input type="search" name="q" value="{{ search }}" placeholder="search remarks… (* = any)">
+        </label>
+        {{ by_select() }}
+      </form>
+      {% endif %}
+      {% if rule == 'random' %}
+      <form class="filterctl randomctl" method="get" action="/species/{{ detail.common_name|urlencode }}">
+        <input type="hidden" name="cls" value="{{ cls }}">
+        <input type="hidden" name="scope" value="{{ scope }}">
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <input type="hidden" name="n" value="{{ n }}">
+        <label>draw from
+          <select name="mode" onchange="this.form.submit()" title="Serve one detector's preset order, or every detector's interleaved by number">
+            <option value="random" {{ 'selected' if not draw_from }}>All detectors</option>
+            {% for m in clip_modes if m.draw_from %}
+            <option value="{{ m.key }}" {{ 'selected' if m.draw_from == draw_from }}
+                    {{ 'disabled' if not m.enabled }}>{{ m.label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </form>
+      {% endif %}
+      {% if spaced %}<span class="clip-spaced">≥{{ clip_gap_min }} min apart</span>{% endif %}
+    </span>
+  </div>
+  {% if pagination %}{% set pg = pagination %}
+  <nav class="pagination">
+    {% set pbase = "/species/" ~ detail.common_name|urlencode ~ "?cls=" ~ cls ~ "&scope=" ~ scope ~ "&sort=" ~ sort ~ "&mode=" ~ mode ~ "&n=" ~ n ~ filterq %}
+    {% if pg.has_prev %}<a href="{{ pbase }}&before={{ pg.prev_cursor|urlencode }}">‹ prev</a>{% else %}<span class="muted">‹ prev</span>{% endif %}
+    <span class="pageof">page {{ pg.page }} of {{ pg.pages }} · {{ "{:,}".format(pg.total) }} clip(s)</span>
+    {% if pg.has_next %}<a href="{{ pbase }}&after={{ pg.next_cursor|urlencode }}">next ›</a>{% else %}<span class="muted">next ›</span>{% endif %}
+  </nav>
+  {% endif %}
+  {% if clip_help %}<p class="cliphelp">{{ clip_help }}</p>{% endif %}
+  {# Pop-up for a finished precision estimate, opened by showFinishedNotice() in app.js. #}
+  {% set finished_dets = per_detector|selectattr('complete')|map(attribute='label')|join(' and ') %}
+  <dialog class="finished-notice" data-finished="{{ finished_dets if rule == 'random' else '' }}" data-drawfrom="{{ draw_from }}" data-key="{{ cls }}:{{ detail.scientific_name }}" data-alldets="{{ '1' if rule == 'random' and not draw_from else '' }}">
+    <p>The {{ detail.display_name or detail.common_name }} precision estimate for <b class="finished-det"></b> is finished<span class="finished-whole">: enough clips are verified for a reliable measurement. You can stop here. Every further verdict improves its accuracy.</span><span class="finished-part" hidden>. <span class="finished-rest"></span></span></p>
+    <p class="finished-actions">
+      <a class="finished-whole" href="/?cls={{ cls }}&scope={{ scope }}&sort={{ sort }}">Stop, back to the species list</a>
+      <a class="finished-switch" hidden></a>
+      <button type="button" class="finished-dismiss" autofocus>Keep going</button>
+    </p>
+  </dialog>
+
+  {% for c in clips %}
+  {# data-mode is the resolved serving mode, set even when the URL has no mode=. clipPayload in
+     app.js sends it and data-draw with each verdict. New attributes go at the end of the tag:
+     test_random_sampling.py matches data-profile, data-mode and data-draw in order. #}
+  <article class="clip" data-profile="{{ c.source_profile }}" data-mode="{{ mode }}"
+           data-draw="{{ draw_json }}"
+           data-deployment="{{ c.deployment_id }}" data-file="{{ c.file }}"
+           data-start="{{ c.start_s }}" data-end="{{ c.end_s }}"
+           {% if c.window_s %}data-winlen="{{ c.window_s }}"{% endif %}
+           data-sci="{{ c.scientific_name }}" data-common="{{ detail.common_name }}"
+           data-conf="{{ c.confidence if c.confidence is not none else '' }}"
+           data-site="{{ c.site }}" data-location="{{ c.location }}"
+           data-datetime="{{ c.detection_datetime or '' }}"
+           data-remarks="{{ c.remarks or '' }}"
+           id="clip-{{ c.source_profile }}-{{ c.file }}@{{ c.start_s }}"{% if c.relisten %} data-relisten="1"{% endif %}
+           data-rkey="{{ c.rkey }}">
+    <div class="clip-main">
+      <button type="button" class="play-btn" aria-label="Play">▶</button>
+      <span class="play-time">0:00</span>
+      {# Context stepping (spectrogram.js). #}
+      <span class="ctx-nav">
+        <button type="button" class="ctx-prev" title="Hear the previous audio window in this recording" aria-label="Previous audio window">‹</button><button type="button" class="ctx-next" title="Hear the next audio window in this recording" aria-label="Next audio window">›</button>
+      </span>
+      <span class="clip-loc">{{ c.deployment_id }} · {{ c.file }} @{{ c.start_s }}s
+        <span class="when">{{ (c.detection_datetime or '')[:16]|replace('T',' ') }}</span></span>
+      {% if c.sun %}
+      {# Day-part badge (sun.clip_sun), left out when the clip's time is missing or has no UTC
+         offset, or the clip has no coordinates. #}
+      <span class="daypart dp-{{ c.sun.part }}" title="{{ c.sun.tooltip }}">{{
+        {'dawn': '🌅', 'day': '☀️', 'dusk': '🌇', 'night': '🌙'}[c.sun.part]
+        }} {{ c.sun.part }} <span class="dp-rel">· {{ c.sun.rel }}</span></span>
+      {% endif %}
+    </div>
+    <div class="ctx-anchor"><span class="ctx-status" hidden><span class="ctx-where"></span>
+      <button type="button" class="ctx-back" title="Back to the detection window (re-enables verdicts)">⟲ detection</button></span></div>
+    <div class="spec-host"
+         data-clip-src="/audio/clip?profile={{ c.source_profile }}&common_name={{ detail.common_name|urlencode }}&deployment_id={{ c.deployment_id|urlencode }}&file={{ c.file|urlencode }}&start_s={{ c.start_s }}&end_s={{ c.end_s }}&scientific_name={{ c.scientific_name|urlencode }}"></div>
+    {# Filled by drawRail() in spectrogram.js when the player is ready. has-cross marks the
+       cards whose corow crossgrid rows the rail draws brackets for. #}
+    <div class="spec-rail{{ ' has-cross' if c.own_lines or c.cross_grid }}"></div>
+    {# The clip's own verdict line. Only calibrated_profiles show a score, since Perch's stored
+       scores are all at least 0.999 and would read 100%. #}
+    {# The clip's link, remarks mark and history toggle. Rendered once per card, at the end of
+       the last own line when the card has any. #}
+    {% set line_tools %}
+      <span class="line-tools">
+      {# Link to this clip, copied on click by wireCopyLinks in app.js. #}
+      <a class="copy-link" href="{{ public_url() }}/species/{{ detail.common_name|urlencode }}?cls={{ cls }}&scope=all&mode=all&clip={{ (c.file ~ '@' ~ c.start_s)|urlencode }}&dep={{ c.deployment_id|urlencode }}" title="Copies this clip's address, to send to another reviewer."><svg class="link-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M7.775 3.275a.75.75 0 0 0 1.06 1.06l1.25-1.25a2 2 0 1 1 2.83 2.83l-2.5 2.5a2 2 0 0 1-2.83 0 .75.75 0 0 0-1.06 1.06 3.5 3.5 0 0 0 4.95 0l2.5-2.5a3.5 3.5 0 0 0-4.95-4.95l-1.25 1.25Zm-4.69 9.64a2 2 0 0 1 0-2.83l2.5-2.5a2 2 0 0 1 2.83 0 .75.75 0 0 0 1.06-1.06 3.5 3.5 0 0 0-4.95 0l-2.5 2.5a3.5 3.5 0 0 0 4.95 4.95l1.25-1.25a.75.75 0 0 0-1.06-1.06l-1.25 1.25a2 2 0 0 1-2.83 0Z"/></svg> link</a>
+      {# Shown when the clip has a remark, and updated by reflect() in app.js after a save.
+         New attributes go at the end of the tag (test_annotations.py matches its start). #}
+      <span class="note-mark" {% if not c.remarks %}hidden {% endif %}title="{{ c.remarks or '' }}">💬</span>
+      <button class="hist-toggle" title="verdict history">history ⌄</button>
+      </span>
+    {% endset %}
+    <div class="verdicts" role="group">
+      <span class="line-name">{{ detail.display_name or detail.common_name }}</span>
+      <span class="line-model">{{ model_badge(c.source_profile) }}{% if c.source_profile in calibrated_profiles %}<span class="conf" title="{{ detector_labels.get(c.source_profile, c.source_profile) }} score for this window. It says how sure the detector was, not how likely the ID is right.">{{ "%.0f%%"|format(c.confidence * 100) }}</span>{% endif %}</span>
+      <span class="line-buttons">
+      {% for v in verdicts %}
+      <button class="verdict v-{{ v }} {{ 'on' if c.verdict == v }}" data-verdict="{{ v }}" title="{{ verdict_help[v] }}" aria-pressed="{{ 'true' if c.verdict == v else 'false' }}">{{ v }}</button>
+      {% endfor %}
+      {{ other_badges(c.others) }}
+      {% if not c.own_lines %}{{ line_tools }}{% endif %}
+      </span>
+    </div>
+    {% if c.own_lines %}
+    {# The clip's species by the other grid's detectors, one line per overlapping window, each
+       its own review. #}
+    <div class="own-lines">
+      {% for o in c.own_lines %}
+      <div class="corow crossgrid own {{ 'contained' if o.fully_contained else 'uncontained' }}"
+           data-profile="{{ o.source_profile }}"
+           data-deployment="{{ c.deployment_id }}" data-file="{{ c.file }}"
+           data-start="{{ o.start_s }}" data-end="{{ o.end_s }}"
+           data-wlabel="{{ o.window_label }}"
+           data-sci="{{ o.scientific_name }}" data-common="{{ o.common_name }}"
+           data-conf="{{ o.confidence }}" data-contained="{{ '1' if o.fully_contained else '0' }}"
+           data-rkey="{{ o.rkey }}">
+        <span class="corow-model">{{ model_badge(o.source_profile) }}{% if o.source_profile in calibrated_profiles %}<span class="conf" title="{{ detector_labels.get(o.source_profile, o.source_profile) }} score for this window. It says how sure the detector was, not how likely the ID is right.">{{ "%.0f%%"|format(o.confidence * 100) }}</span>{% endif %}{% if o.window_slot %}<span class="cg-slot m-{{ o.source_profile }}" title="{{ o.window_label }} window: the overlapping analysis frame this detection came from.">{{ o.window_slot }}</span>{% endif %}{% if o.in_sample %}<span class="counts-tag" title="This line is in its detector's random sample, so a verdict here comes off that detector's more needed. Lines without the badge still count towards its precision.">counts</span>{% endif %}</span>
+        <div class="verdicts" role="group">
+          {% for v in verdicts %}
+          <button class="verdict v-{{ v }} {{ 'on' if o.verdict == v }}" data-verdict="{{ v }}"
+            {% if v == 'reject' and not o.fully_contained %}disabled title="Reject is locked: part of this detection's {{ o.start_s }}–{{ o.end_s }} s window is outside this clip. Step ‹ › until you have heard the whole window, or open its own clip."{% else %}title="{{ verdict_help[v] }}"{% endif %} aria-pressed="{{ 'true' if o.verdict == v else 'false' }}">{{ v }}</button>
+          {% endfor %}
+          {{ other_badges(o.others) }}
+          {% if loop.last %}{{ line_tools }}{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="correction">
+      {# Clip annotations: the annotate picker, with the chips in .ann-set below. #}
+      <label class="ann-add">annotate:
+        <select class="ann-select" title="Note what else you heard, or the clip's condition. It does not change your verdict.">
+          <option value="">—</option>
+          {% for gkey, group in annotation_groups.items() %}
+          {% if group.label %}<optgroup label="{{ group.label }}">{% endif %}
+          {% for key, label in group.options.items() %}
+          <option value="{{ key }}">{{ label }}</option>
+          {% endfor %}
+          {% if group.label %}</optgroup>{% endif %}
+          {% endfor %}
+        </select>
+      </label>
+      <input class="remarks" type="text" placeholder="remarks / note…" aria-label="Remarks"
+             value="{{ c.remarks or '' }}" title="Your note on this clip, one per clip, edited in place. It saves when you leave the field or press Enter and is kept in the clip's history. It does not change your verdict.">
+      {# Saved-note caption. reflect() in app.js adds the save time after a save. #}
+      <span class="rem-saved">{% if c.remarks %}note saved{% endif %}</span>
+      {# The chips are the annotation set a save sends (currentAnnotations in app.js).
+         makeAnnToken in app.js builds the same chip markup. #}
+      <span class="ann-set" role="group">
+        {%- for key in c.annotations -%}
+        <button type="button" class="ann-chip on" data-ann="{{ key }}" title="click to remove">{{ annotation_labels.get(key, key) }} <span class="ann-x">×</span></button>
+        {%- endfor -%}
+      </span>
+    </div>
+    {% set n_other = (c.co_species|length) + (c.cross_grid|length) + (c.human_rows|length) %}
+    {# The co-species rows and the add-species line. The add line sits outside .cospecies-rows,
+       so collapsing the list leaves it visible. #}
+    <div class="cospecies">
+      {% if n_other %}
+      <button type="button" class="cospecies-toggle" aria-expanded="true">
+        <span class="tw">▾</span> {{ n_other }} other species in this window</button>
+      {% endif %}
+      <div class="cospecies-rows">
+        {% for o in c.co_species %}
+        <div class="corow" data-profile="{{ o.source_profile }}"
+             data-deployment="{{ c.deployment_id }}" data-file="{{ c.file }}"
+             data-start="{{ o.start_s }}" data-end="{{ o.end_s }}"
+             data-sci="{{ o.scientific_name }}" data-common="{{ o.common_name }}"
+             data-conf="{{ o.confidence }}" data-rkey="{{ o.rkey }}">
+          <a class="corow-name" href="/species/{{ o.common_name|urlencode }}?cls={{ o.cls }}&scope={{ scope }}&sort={{ sort }}">{{ o.display_name or o.common_name }}</a>
+          <span class="corow-model">{{ model_badge(o.source_profile) }}{% if o.source_profile in calibrated_profiles %}<span class="conf" title="{{ detector_labels.get(o.source_profile, o.source_profile) }} score for this window. It says how sure the detector was, not how likely the ID is right.">{{ "%.0f%%"|format(o.confidence * 100) }}</span>{% endif %}{% if o.in_sample %}<span class="counts-tag" title="This row is in its own species' random sample, so a verdict here comes off that species' more needed. Rows without the badge still count towards their species' precision. Leave it if you do not know the species.">counts</span>{% endif %}</span>
+          <span class="cg-slot-blank" aria-hidden="true"></span>
+          <div class="verdicts" role="group">
+            {% for v in verdicts %}
+            <button class="verdict v-{{ v }} {{ 'on' if o.verdict == v }}" data-verdict="{{ v }}" title="{{ verdict_help[v] }}" aria-pressed="{{ 'true' if o.verdict == v else 'false' }}">{{ v }}</button>
+            {% endfor %}
+            {{ other_badges(o.others) }}
+          </div>
+        </div>
+        {% endfor %}
+        {% for o in c.cross_grid %}
+        <div class="corow crossgrid {{ 'contained' if o.fully_contained else 'uncontained' }}"
+             data-profile="{{ o.source_profile }}"
+             data-deployment="{{ c.deployment_id }}" data-file="{{ c.file }}"
+             data-start="{{ o.start_s }}" data-end="{{ o.end_s }}"
+             data-wlabel="{{ o.window_label }}"
+             data-sci="{{ o.scientific_name }}" data-common="{{ o.common_name }}"
+             data-conf="{{ o.confidence }}" data-contained="{{ '1' if o.fully_contained else '0' }}"
+             data-rkey="{{ o.rkey }}">
+          <a class="corow-name" href="/species/{{ o.common_name|urlencode }}?cls={{ o.cls }}&scope={{ scope }}&sort={{ sort }}">{{ o.display_name or o.common_name }}</a>
+          <span class="corow-model">{{ model_badge(o.source_profile) }}{% if o.source_profile in calibrated_profiles %}<span class="conf" title="{{ detector_labels.get(o.source_profile, o.source_profile) }} score for this window. It says how sure the detector was, not how likely the ID is right.">{{ "%.0f%%"|format(o.confidence * 100) }}</span>{% endif %}{% if o.in_sample %}<span class="counts-tag" title="This row is in its own species' random sample, so a verdict here comes off that species' more needed. Rows without the badge still count towards their species' precision. Leave it if you do not know the species.">counts</span>{% endif %}</span>
+          {% if o.window_slot %}<span class="cg-slot m-{{ o.source_profile }}" title="{{ o.window_label }} window: the overlapping analysis frame this detection came from.">{{ o.window_slot }}</span>{% else %}<span class="cg-slot-blank" aria-hidden="true"></span>{% endif %}
+          <div class="verdicts" role="group">
+            {% for v in verdicts %}
+            <button class="verdict v-{{ v }} {{ 'on' if o.verdict == v }}" data-verdict="{{ v }}"
+              {% if v == 'reject' and not o.fully_contained %}disabled title="Reject is locked: part of this detection's {{ o.start_s }}–{{ o.end_s }} s window is outside this clip. Step ‹ › until you have heard the whole window, or open its own clip."{% else %}title="{{ verdict_help[v] }}"{% endif %} aria-pressed="{{ 'true' if o.verdict == v else 'false' }}">{{ v }}</button>
+            {% endfor %}
+            {{ other_badges(o.others) }}
+          </div>
+        </div>
+        {% endfor %}
+        {% for o in c.human_rows %}
+        {# A species a reviewer added (the `human` detector). renderHumanRow in app.js builds the
+           same row for one added on this page. #}
+        <div class="corow humanrow{{ ' withdrawn' if o.withdrawn }}" data-profile="human"
+             data-deployment="{{ c.deployment_id }}" data-file="{{ c.file }}"
+             data-start="{{ o.start_s }}" data-end="{{ o.end_s }}"
+             data-sci="{{ o.scientific_name }}" data-common="{{ o.common_name }}"
+             data-conf="" data-rkey="{{ o.rkey }}">
+          <a class="corow-name" href="/species/{{ o.common_name|urlencode }}?cls={{ o.cls }}&scope={{ scope }}&sort={{ sort }}">{{ o.display_name or o.common_name }}</a>
+          <span class="corow-model">{{ model_badge('human') }}<span class="withdrawn-tag" title="Withdrawn: the reviewer who added this species has rejected it, so it no longer counts anywhere. Any other verdict restores it.">withdrawn</span></span>
+          <span class="cg-slot-blank" aria-hidden="true"></span>
+          <div class="verdicts" role="group">
+            {% for v in verdicts %}
+            <button class="verdict v-{{ v }} {{ 'on' if o.verdict == v }}" data-verdict="{{ v }}" title="{{ verdict_help[v] }}" aria-pressed="{{ 'true' if o.verdict == v else 'false' }}">{{ v }}</button>
+            {% endfor %}
+            {{ other_badges(o.others) }}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="addspecies">
+        <button type="button" class="addsp-toggle" title="Record a species you heard that no detector listed. The button you press is its verdict.">+ add species</button>
+        <span class="addsp-entry" hidden>
+          <input class="addsp-name" list="species-list" placeholder="species heard…">
+          <span class="verdicts addsp-verdicts" role="group">
+            {% for v in ('accept', 'likely', 'uncertain') %}
+            <button type="button" class="verdict v-{{ v }}" data-verdict="{{ v }}" title="{{ verdict_help[v] }}">{{ v }}</button>
+            {% endfor %}
+          </span>
+          <button type="button" class="addsp-cancel" title="cancel" aria-label="Cancel">×</button>
+        </span>
+      </div>
+    </div>
+    <div class="history" hidden></div>
+  </article>
+  {% endfor %}
+
+  {% if not clips and rule != 'random' %}
+  <p class="clips-empty">{% if clip %}{{ clip_help }}{% elif status == 'not-reviewed' and not search %}No unreviewed clips left for this species — all done ✓{% elif status or search %}No clips match this filter.{% else %}No clips to show.{% endif %}</p>
+  {% endif %}
+
+  {% if pagination and (pagination.has_prev or pagination.has_next) %}{% set pg = pagination %}
+  <nav class="pagination">
+    {% set pbase = "/species/" ~ detail.common_name|urlencode ~ "?cls=" ~ cls ~ "&scope=" ~ scope ~ "&sort=" ~ sort ~ "&mode=" ~ mode ~ "&n=" ~ n ~ filterq %}
+    {% if pg.has_prev %}<a href="{{ pbase }}&before={{ pg.prev_cursor|urlencode }}">‹ prev</a>{% else %}<span class="muted">‹ prev</span>{% endif %}
+    <span class="pageof">page {{ pg.page }} of {{ pg.pages }} · {{ "{:,}".format(pg.total) }} clip(s)</span>
+    {% if pg.has_next %}<a href="{{ pbase }}&after={{ pg.next_cursor|urlencode }}">next ›</a>{% else %}<span class="muted">next ›</span>{% endif %}
+  </nav>
+  {% endif %}
+  {% if rule == 'random' and clips %}
+  <nav class="pagination">
+    <a class="next-clips" href="/species/{{ detail.common_name|urlencode }}?cls={{ cls }}&scope={{ scope }}&sort={{ sort }}&mode={{ mode }}&n={{ n }}" title="Loads the next clips of the preset order. A clip left without a verdict comes back.">next clips ›</a>
+  </nav>
+  {% endif %}
+</section>
+
+<datalist id="species-list">
+  {% for s in species_options %}
+  <option value="{{ s.label }}" data-sci="{{ s.scientific_name }}" data-common="{{ s.common_name or '' }}" data-cls="{{ s.cls }}"></option>
+  {% endfor %}
+</datalist>
+
+<nav class="crumbs crumbs-bottom">
+  <a href="/?{{ q }}">← All species</a>
+  <span class="spacer"></span>
+  {% if prev_sp %}<a href="/species/{{ prev_sp|urlencode }}?{{ q }}">‹ {{ prev_label or prev_sp }}</a>{% else %}<span class="muted">‹ start</span>{% endif %}
+  {% if next_sp %}<a href="/species/{{ next_sp|urlencode }}?{{ q }}">{{ next_label or next_sp }} ›</a>{% else %}<span class="muted">end ›</span>{% endif %}
+</nav>
+{% endblock %}
+
+{% block scripts %}
+<script>window.CLIP_PAD_S = {{ clip_pad_s }}; window.REF_REPORT_REASONS = {{ report_reasons|tojson }}; drawSpeciesCharts(); wireClips(); wireCospecies(); wireOthers(); wireRefListenOther(); wireCopyLinks();</script>
+<script type="module" src="/static/spectrogram.js?v={{ asset_v() }}"></script>
+{% endblock %}

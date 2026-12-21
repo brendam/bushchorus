@@ -1,0 +1,8 @@
+# Deployment metadata — NOT a device file. Hand-entered location for a
+# batch whose WAVs carry no GUANO location. See
+# docs/audiomoth-position-setting.md.
+# Coarse coordinates for publication; a precise location goes in DEPLOYMENT.private.txt (untracked).
+Latitude   : -36.76
+Longitude  : 144.28
+Timezone   :
+Notes      : Example entry for a non-AudioMoth source (source=ad-hoc in config.DEPLOYMENTS): a one-off phone recording made to identify a bird.

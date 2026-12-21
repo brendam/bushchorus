@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Bush Chorus{% endblock %}</title>
+  <link rel="icon" href="/static/favicon.svg?v={{ asset_v() }}" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v() }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/?cls={{ cls }}&scope={{ scope }}&sort={{ sort }}"><span class="brand-mark" aria-hidden="true">♫</span> Bush Chorus</a>
+  <form class="switches" method="get" action="{% block form_action %}/{% endblock %}">
+    {% block form_hidden %}{% endblock %}
+    <label>Class
+      <select name="cls" onchange="this.form.submit()">
+        {% for c in classes %}
+        <option value="{{ c }}" {{ 'selected' if c == cls }}>{{ class_labels[c] }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% block scope_switch %}
+    <label>Scope
+      <select name="scope" onchange="this.form.submit()">
+        {% for o in scope_options %}
+        <option value="{{ o.value }}" {{ 'selected' if o.value == scope }}>{{ o.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endblock %}
+    <input type="hidden" name="sort" value="{{ sort }}">
+  </form>
+  <nav class="mainnav">
+    <a href="/?cls={{ cls }}&scope={{ scope }}&sort={{ sort }}">Species</a>
+    {% if is_owner %}<a href="/deployments?cls={{ cls }}">Storage</a>{% endif %}
+    <a href="/how-to-review?cls={{ cls }}">How to review</a>
+    <a href="/about?cls={{ cls }}">About</a>
+  </nav>
+</header>
+<main>
+  {% block content %}{% endblock %}
+</main>
+{# The toast that showToast() in app.js fills.
+   A live region is announced only when it is in the document before its text changes. #}
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="/static/app.js?v={{ asset_v() }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

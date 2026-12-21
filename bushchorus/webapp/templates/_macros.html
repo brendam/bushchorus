@@ -1,0 +1,8 @@
+{# Shared template macros. Import them with context, since model_badge reads
+   detector_labels and detector_tooltips from the render context. #}
+
+{# Badge naming the detector that flagged a detection. Its wording is DETECTOR_LABELS and
+   DETECTOR_TOOLTIPS in app.py. #}
+{% macro model_badge(profile) -%}
+<span class="mbadge m-{{ profile }}" title="{{ detector_tooltips.get(profile, '') }}">{{ detector_labels.get(profile, profile) }}</span>
+{%- endmacro %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}How to review{% endblock %}
+{% block form_action %}/how-to-review{% endblock %}
+{% block scope_switch %}{% endblock %}
+
+{% block content %}
+{# The reviewing guide. Its verdict definitions are reviews.VERDICT_HELP, the text the verdict
+   buttons show, so edit them there. #}
+<section class="help">
+  <h1>How to review</h1>
+
+  <p class="lead">Each clip is a few seconds of a recording that a detector says holds a
+  particular species. You listen and say whether it does. The verdicts estimate how often each
+  detector is right, which is what lets the likely number of each species heard over time be
+  reported.</p>
+
+  <h2>Reviewing a clip</h2>
+  <ol>
+    <li>Play the <b>reference calls</b> at the top of the species page to learn the species'
+      call. The numbered buttons switch between them. The reference clips are chosen
+      automatically and are not perfect; please report bad reference clips.</li>
+    <li>Play the clip.</li>
+    <li>Press a verdict.</li>
+  </ol>
+
+  <h2>The five verdicts</h2>
+  <dl class="verdict-defs">
+    {% for v in verdicts %}
+    <dt><span class="verdict v-{{ v }} on">{{ v }}</span></dt>
+    <dd>{{ verdict_help[v] }}</dd>
+    {% endfor %}
+  </dl>
+  <p>You can change any verdict at any time. Every change is kept in the clip's
+  <b>history</b>.</p>
+
+  <h2 id="start">That is enough to start</h2>
+  <p>Only review species when you know their calls, either from the reference clips or from
+  experience.{% if has_advisories %} Some species have a banner at the top of their page with
+  additional notes on how the detector tends to be wrong for the site you are
+  reviewing.{% endif %}</p>
+  <p>The rest of this page is for when you want it: moving around a clip, the other species
+  rows, notes and flags, reference calls, the full list of known traps, how verdicts are
+  counted, and the clip-order modes.</p>
+
+  <h2>Listening around a clip</h2>
+  <p><b>‹ ›</b> beside the play button steps to the audio either side of the clip in the same
+  recording. Verdicts are locked while you are off the detection window; <b>⟲ detection</b>
+  brings you back. A blue bar marks audio you have already heard.</p>
+
+  <h2>One clip, a verdict per detector</h2>
+  <p>When two detectors flagged the same species in overlapping windows, the clip is shown once
+  with a verdict line for each detector, its badge in front. Each line is that detector's own
+  review, so give each a verdict when you can. A line whose window runs past the clip cannot be
+  rejected until you have stepped ‹ › over the whole of it.</p>
+
+  <h2>Other species in this window</h2>
+  <p>Under each clip, <b>other species in this window</b> lists every other detection in the
+  same clip, each with its own verdict buttons. A row whose window runs past the clip cannot be
+  rejected until you have stepped ‹ › over the whole of it. Rows with the
+  <span class="counts-tag">counts</span> badge are part of the random sample for that
+  species.</p>
+  <p><b>+ add species</b> records a species you heard that no detector listed. Rejecting your
+  own add later withdraws it. An add is only for a species you can name; otherwise use the
+  <b>annotate</b> menu.</p>
+
+  <h2>Notes and annotations</h2>
+  <p>The <b>annotate</b> menu records what else you heard (other birds, an unidentified frog or
+  insect, wind, rain, a vehicle) or the clip's condition. <b>Distant</b> means the recording is
+  not good enough to share or to train a detector on. If you can identify the call, give
+  <b>accept</b> or <b>likely</b> as usual and add the <b>Distant</b> annotation. A call so faint
+  you would be guessing is a <b>reject</b>. <b>Silent</b> means nothing is calling.</p>
+  <p>The <b>remarks</b> box is free text, one note per clip, edited in place. It saves when you
+  leave the field or press Enter, and a 💬 on the verdict row shows the clip has a note.</p>
+  <p>Neither changes your verdict, and both can go on a clip you have not reviewed yet.
+  Annotations can sit alongside an accepted call; wind under a magpie is normal.</p>
+  <p><b>⚑ follow-up</b> marks a clip to come back to. The status filter's <i>flagged</i> option
+  lists them.</p>
+
+  <h2>Reference calls</h2>
+  <ul>
+    <li>To report a reference clip, use the <b>report</b> link on its panel: pick what is wrong
+      and add a comment. The report goes to the site's owner; it is not a verdict on
+      anything.</li>
+    <li><b>listen to another species</b> plays a reference for any species detected.</li>
+  </ul>
+
+  <h2 id="traps">Known traps</h2>
+  {# The entries are this site's, in templates/site/known-traps.html; the page reads the same
+     without the file. #}
+  {% if site_traps %}
+  <p>Some detections are wrong in a predictable way. These are the ones found so far; the species
+  page shows a banner for several of them.</p>
+  {% include "site/known-traps.html" %}
+  {% else %}
+  <p>Some detections are wrong in a predictable way — one species mislabelled as another, or a
+  machine labelled as an animal. None is recorded for this site yet; when one is, it is listed here
+  and the species page shows a banner for it.</p>
+  {% endif %}
+  {% if relabels %}
+  <h3>Labels shown under another name</h3>
+  <p>These detector labels are folded into the species they are really hearing, so you never see
+  them. A verdict on a folded clip is a verdict on the species shown.</p>
+  <ul>
+    {% for r in relabels %}
+    <li><b>{{ r.raw_display }}</b>, {{ detector_labels.get(r.detector, r.detector) }}: {{ r.note }}
+      Shown as <b>{{ r.shown_as }}</b>.</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <h2>How verdicts are counted</h2>
+  <p>A detector's score says how sure <i>it</i> was, not how likely the ID is right; that is
+  what your verdicts measure.</p>
+  <p>A verdict on another species in the clip with the <span class="counts-tag">counts</span>
+  badge also comes off that species' <i>more needed</i>. A verdict on an untagged row is still
+  kept but does not shorten any precision sample. It still goes into that species' precision
+  estimate as a known clip, into the rates for how often each detector is right when another
+  detector agrees with it and when it is alone, and it records which species were heard together
+  in the same window. Leave any row alone when you have not learnt the species' calls.</p>
+  <p>Which detectors serve which class (birds, frogs, mammals), and where the reference calls,
+  photos, taxonomy and conservation status come from, is on the
+  <a href="/about?cls={{ cls }}">About</a> page.</p>
+
+  <h2>Other reviewers</h2>
+  <p>If there are other reviewers then their verdicts are hidden until you turn on
+  <b>also show verdicts by</b> above the clips; they then appear as dashed badges. The
+  <b>by</b> filter lists someone else's flags or verdicts. <b>confirm</b> on a badge records the
+  same verdict as your own, counted in your own precision estimates.</p>
+
+  <h2>Choosing clips</h2>
+  <ul>
+    <li><b>Random</b> serves clips in the species' preset random order. This is the mode that
+      measures precision, so mark one you cannot place <b>uncertain</b> rather than skipping it.
+      The progress row says how many more reviews are needed for a reliable precision
+      measurement. When enough are verified a notice says so; you can stop there or keep
+      going. <b>draw from</b> chooses one detector's clips or all detectors' together.
+      A few clips you have already reviewed come back later with your verdict hidden, so the
+      report can say how consistent each reviewer is. Nothing marks them: review every clip
+      as if it were new.</li>
+    <li><b>Top</b> and <b>Lowest</b> list one detector's clips by its score: good for learning
+      what a confident or a doubtful detection sounds like.</li>
+    <li><b>All</b> shows every clip in time order, with the status, comment and reviewer
+      filters.</li>
+    <li>The <b>link</b> beside <i>history</i> copies an address for that one clip, to send to
+      another reviewer.</li>
+  </ul>
+</section>
+{% endblock %}

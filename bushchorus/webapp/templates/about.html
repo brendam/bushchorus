@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block form_action %}/about{% endblock %}
+{% block scope_switch %}{% endblock %}
+
+{% block content %}
+{# The About page: the detectors, the reference and photo sources, and their attributions. #}
+<section class="help">
+  <h1>About Bush Chorus</h1>
+  <p class="lead">Bush Chorus is a review app for passive acoustic monitoring. Recorders left out
+  in the bush capture hours of audio; detectors run over the recordings and flag short clips they
+  think hold a particular bird, frog or other animal; people then listen and say whether each
+  detection is right. The verdicts show how far each detector can be trusted, and let us report
+  how often each species was heard, where and when. If you are here to review, start with
+  <a href="/how-to-review?cls={{ cls }}">How to review</a>.</p>
+
+  <h2>The detectors and the reference material</h2>
+  {# A citation number is the source's position in this list, the order of the list under
+     Sources below, so a new source goes in both. #}
+  {% set sources = ['birdnet', 'vicfrognet', 'perch', 'xeno-canto', 'inaturalist', 'wikimedia', 'gbif', 'ala'] %}
+  {% macro cite(id) -%}<sup><a href="#src-{{ id }}">{{ sources.index(id) + 1 }}</a></sup>{%- endmacro %}
+  <p>Clips come from
+  {% for label, classes in detector_roles %}<b>{{ label }}</b>{{ cite(label|lower) }} for {{ classes }}{{ ' and ' if loop.revindex == 2 else (', ' if not loop.last) }}{% endfor %}.
+  VicFrogNET was trained on Victorian recordings and knows sixteen frogs of south-eastern Australia.
+  Outside its range, frog detections need more caution.
+  A detector's score says how sure <i>it</i> was, not how likely the ID is right, which is what
+  your verdicts measure. Reference calls come from
+  <a href="https://xeno-canto.org" rel="noopener" target="_blank">xeno-canto</a>{{ cite('xeno-canto') }} and
+  <a href="https://www.inaturalist.org" rel="noopener" target="_blank">iNaturalist</a>{{ cite('inaturalist') }},
+  photos from iNaturalist and
+  <a href="https://commons.wikimedia.org" rel="noopener" target="_blank">Wikimedia Commons</a>{{ cite('wikimedia') }},
+  taxonomy from <a href="https://www.gbif.org" rel="noopener" target="_blank">GBIF</a>{{ cite('gbif') }},
+  and conservation status and occurrence records from the
+  <a href="https://www.ala.org.au" rel="noopener" target="_blank">Atlas of Living Australia</a>{{ cite('ala') }}.
+  Each reference call and photo carries its own credit beside it.</p>
+
+  <h2 id="software">The software</h2>
+  <p>Bush Chorus is open source under the MIT licence. The code and the guides are at
+  <a href="https://github.com/brendam/bushchorus" rel="noopener" target="_blank">github.com/brendam/bushchorus</a>,
+  and <a href="https://bushchorus.au" rel="noopener" target="_blank">bushchorus.au</a> has an
+  overview and a demonstration.</p>
+
+  <h2 id="sources">Sources and attribution</h2>
+  {# In the order of the sources list above. #}
+  <ol class="sources">
+    <li id="src-birdnet"><b>BirdNET</b> — Kahl, S., Wood, C. M., Eibl, M. &amp; Klinck, H. (2021).
+      BirdNET: A deep learning solution for avian diversity monitoring. <i>Ecological Informatics</i>
+      61, 101236. <a href="https://doi.org/10.1016/j.ecoinf.2021.101236" rel="noopener" target="_blank">doi:10.1016/j.ecoinf.2021.101236</a>.
+      <a href="https://github.com/birdnet-team/BirdNET-Analyzer" rel="noopener" target="_blank">BirdNET-Analyzer</a>,
+      K. Lisa Yang Center for Conservation Bioacoustics, Cornell Lab of Ornithology, and Chemnitz
+      University of Technology. Models CC BY-NC-SA 4.0, code MIT.</li>
+    <li id="src-vicfrognet"><b>VicFrogNET</b> — Bell, K., Edwards, B., Phan, T. &amp; Malerba, M.
+      (RMIT University). Model and training data:
+      <a href="https://doi.org/10.5281/zenodo.17773400" rel="noopener" target="_blank">doi:10.5281/zenodo.17773400</a>
+      (CC BY 4.0). Paper: Promise and pitfalls: variable performance of AI-assisted passive acoustic
+      monitoring of birds and frogs using BirdNET and VicFrogNET. <i>Ecological Informatics</i> 94
+      (2026), 103644. <a href="https://doi.org/10.1016/j.ecoinf.2026.103644" rel="noopener" target="_blank">doi:10.1016/j.ecoinf.2026.103644</a>.</li>
+    <li id="src-perch"><b>Perch 2.0</b> — van Merriënboer, B., Dumoulin, V., Hamer, J., Harrell, L.,
+      Burns, A. &amp; Denton, T. (2025). Perch 2.0: The bittern lesson for bioacoustics.
+      <a href="https://arxiv.org/abs/2508.04665" rel="noopener" target="_blank">arXiv:2508.04665</a>.
+      Google DeepMind and Google Research;
+      <a href="https://github.com/google-research/perch" rel="noopener" target="_blank">google-research/perch</a>,
+      Apache-2.0.</li>
+    <li id="src-xeno-canto"><b>xeno-canto</b> — a collaborative collection of wildlife sounds from
+      all over the world, shared by their recordists under Creative Commons licences. Each recording is shown here with its recordist, licence and XC
+      catalogue number, linked to its stable page on xeno-canto, as
+      <a href="https://xeno-canto.org/about/terms" rel="noopener" target="_blank">xeno-canto's terms</a>
+      ask for a cited sound. We acknowledge the xeno-canto community and
+      <a href="https://www.xeno-canto.org" rel="noopener" target="_blank">www.xeno-canto.org</a>.</li>
+    <li id="src-inaturalist"><b>iNaturalist</b> — sounds and photos belong to the observers who
+      posted them, under the Creative Commons licence each chose. Each one is credited to its
+      observer, with the licence, via iNaturalist, as
+      <a href="https://help.inaturalist.org/en/support/solutions/articles/151000169918" rel="noopener" target="_blank">iNaturalist asks</a>.</li>
+    <li id="src-wikimedia"><b>Wikimedia Commons</b> — photos are credited to their authors with
+      the licence and a link to the file page, following
+      <a href="https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia" rel="noopener" target="_blank">Commons' reuse guidance</a>.</li>
+    <li id="src-gbif"><b>GBIF</b> — GBIF Secretariat: GBIF Backbone Taxonomy.
+      <a href="https://doi.org/10.15468/39omei" rel="noopener" target="_blank">doi:10.15468/39omei</a>,
+      accessed through the <a href="https://www.gbif.org/developer/species" rel="noopener" target="_blank">GBIF species API</a>.</li>
+    <li id="src-ala"><b>Atlas of Living Australia</b> — we acknowledge the use of the Atlas of
+      Living Australia (<a href="https://ror.org/018n2ja79" rel="noopener" target="_blank">ror.org/018n2ja79</a>).
+      The ALA is supported by NCRIS and hosted by CSIRO. Species information and occurrence records
+      via the <a href="https://api.ala.org.au" rel="noopener" target="_blank">ALA API</a>.</li>
+  </ol>
+</section>
+{% endblock %}

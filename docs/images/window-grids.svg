@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" width="760" height="230" role="img" aria-labelledby="title desc">
+  <title id="title">The two analysis grids over fifteen seconds</title>
+  <desc id="desc">Two rows of windows over the same fifteen seconds of audio. The 3 s grid used by BirdNET and VicFrogNET has five windows, at 0, 3, 6, 9 and 12 seconds. The 5 s grid used by Perch has three, at 0, 5 and 10 seconds. One 3 s clip, from 6 to 9 seconds, is shaded; the Perch window from 5 to 10 seconds overlaps it and is shaded too, and the two never share an edge.</desc>
+  <style>
+    text { font: 15px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #22241f; }
+    .lbl { font-weight: 600; }
+    .small { font-size: 13px; }
+    rect.win { fill: none; stroke: #22241f; stroke-width: 1.4; }
+    rect.clip { fill: #7fb069; fill-opacity: 0.55; }
+    rect.over { fill: #5b8fd6; fill-opacity: 0.4; }
+    line { stroke: #22241f; stroke-width: 1.2; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #e8e9e3; } rect.win { stroke: #e8e9e3; } line { stroke: #e8e9e3; }
+    }
+  </style>
+  <text x="60" y="26">A 3 s clip from 6 to 9 s (green) and the 5 s Perch window that overlaps it, 5 to 10 s (blue)</text>
+  <text class="lbl" x="4" y="76">3 s grid</text>
+  <text class="small" x="60" y="104">BirdNET and VicFrogNET windows, 3 s each</text>
+  <rect class="clip" x="332" y="52" width="136" height="36"/>
+  <rect class="win" x="60" y="52" width="136" height="36"/>
+  <rect class="win" x="196" y="52" width="136" height="36"/>
+  <rect class="win" x="332" y="52" width="136" height="36"/>
+  <rect class="win" x="468" y="52" width="136" height="36"/>
+  <rect class="win" x="604" y="52" width="136" height="36"/>
+  <text class="lbl" x="4" y="144">5 s grid</text>
+  <text class="small" x="60" y="172">Perch windows, 5 s each</text>
+  <rect class="over" x="286.7" y="120" width="226.6" height="36"/>
+  <rect class="win" x="60" y="120" width="226.7" height="36"/>
+  <rect class="win" x="286.7" y="120" width="226.6" height="36"/>
+  <rect class="win" x="513.3" y="120" width="226.7" height="36"/>
+  <line x1="60" y1="192" x2="740" y2="192"/>
+  <line x1="60" y1="188" x2="60" y2="196"/><text class="small" x="56" y="214">0 s</text>
+  <line x1="286.7" y1="188" x2="286.7" y2="196"/><text class="small" x="279" y="214">5 s</text>
+  <line x1="513.3" y1="188" x2="513.3" y2="196"/><text class="small" x="503" y="214">10 s</text>
+  <line x1="740" y1="188" x2="740" y2="196"/><text class="small" x="725" y="214">15 s</text>
+</svg>

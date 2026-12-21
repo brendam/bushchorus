@@ -1,0 +1,610 @@
+:root {
+  --bg: #1b211b; --panel: #232a23; --line: #36412f; --ink: #e6efe3;
+  --muted: #8ea48b; --accent: #7fb069; --sci: #9bbf8c;
+  --ok: #6cc070; --likely: #a6c96a; --bad: #d8775a; --maybe: #d8be5a; --todo: #7aa0c4;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.45 -apple-system, system-ui, sans-serif; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+main { max-width: 1100px; margin: 0 auto; padding: 18px; }
+h1 { font-size: 1.4rem; margin: .2em 0; }
+.muted { color: var(--muted); }
+.small { font-size: .85em; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.sci { color: var(--sci); font-style: italic; font-size: .9em; }
+
+/* top bar */
+.topbar { display: flex; gap: 18px; align-items: center; flex-wrap: wrap;
+  padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.brand { font-weight: 600; font-size: 1.05rem; }
+.brand-mark { font-size: 1.25em; line-height: 1; vertical-align: -0.08em; }
+.switches { display: flex; gap: 14px; margin-left: auto; }
+.switches label { color: var(--muted); font-size: .85em; display: flex;
+  gap: 5px; align-items: center; }
+.switches select { background: var(--bg); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+.mainnav { display: flex; gap: 14px; }
+
+/* summary line */
+.summary b { color: var(--ink); }
+
+/* per-species review progress (reviewed vs sample-size target) */
+.review-progress { margin: 4px 0 0; font-size: .9em; color: var(--muted); }
+.review-progress b { color: var(--ink); }
+.rp-row { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+.rp-det { display: inline-block; min-width: 78px; font-weight: 600; color: var(--ink); }
+.rp-sub { color: var(--muted); font-size: .9em; }
+.rp-row.done, .rp-row.done b { color: #9fe6a0; }
+.rp-unique { margin: 3px 0 0; font-size: .9em; color: #9fe6a0; }
+.rp-bar { display: inline-block; width: 120px; height: 6px; border-radius: 3px;
+  background: var(--line); overflow: hidden; }
+.rp-fill { display: block; height: 100%; background: #5a9bd4; border-radius: 3px; }
+.rp-row.done .rp-fill { background: #6fcf72; }
+.rp-stage { color: var(--ink); }
+.rp-row.done .rp-stage { color: #9fe6a0; }
+/* Per-detector verdict counts and the precision estimate. The 86px indent is .rp-det's
+   min-width plus the .rp-row gap. */
+.rp-verdicts { display: flex; gap: 12px; margin: 1px 0; padding-left: 86px;
+  font-size: .85em; }
+.rp-verdicts b { font-weight: 600; }
+.rp-precision { display: flex; align-items: center; gap: 8px; margin: 0 0 4px;
+  padding-left: 86px; font-size: .85em; color: var(--muted); }
+.rp-precision.provisional { opacity: .55; }
+.rp-precision b { color: var(--ink); }
+/* the precision estimate's floor-to-ceiling span, interval and point (order.estimate_pool) */
+.pp-track { position: relative; display: inline-block; width: 120px; height: 8px;
+  border-radius: 3px; background: var(--line); overflow: hidden; }
+.pp-span { position: absolute; top: 0; height: 100%; background: #3b5266; }
+.pp-ci { position: absolute; top: 0; height: 100%; background: #5a9bd4; opacity: .8; }
+.pp-point { position: absolute; top: -1px; width: 2px; height: 10px; background: #fff; }
+/* the same sample read by location and by period */
+.rp-domains { margin: 0 0 4px; padding-left: 98px; font-size: .85em; color: var(--muted); }
+.rp-domains b { color: var(--ink); }
+/* a row under a clip whose own species' sample reaches it */
+.counts-tag { display: inline-block; padding: 0 5px; border: 1px solid #5a9bd4;
+  border-radius: 8px; font-size: .72em; color: #5a9bd4; }
+/* charts */
+.charts, .species-charts { display: grid; gap: 12px; margin: 14px 0;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+figure { margin: 0; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px; }
+figcaption { color: var(--muted); font-size: .8em; margin-bottom: 4px; }
+figcaption .sub { display: block; opacity: .75; }
+/* screen-reader-only text: hidden on screen, still read aloud. Set in app.js, not the templates. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; }
+/* chart legends: the size and colour of the canvas axis labels in app.js */
+.chart-legend { font-size: 10px; color: var(--muted); margin-top: 5px; }
+/* Sky-brightness legend for the by-hour bars.
+   Its gradient stops must match shadeRamp() in app.js. */
+.bright-legend { display: flex; align-items: center; gap: 6px; cursor: default; }
+.bright-scale { flex: 0 1 120px; height: 8px; border-radius: 4px;
+  background: linear-gradient(90deg, #2c3d66, #8a8f98, #ecd77f); }
+.chart-legend .key { margin-right: 14px; }
+.chart-legend .sw { display: inline-block; width: 10px; height: 10px;
+  border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+figure.notes .notes-body { font-size: .8em; color: var(--muted); line-height: 1.4; }
+figure.notes .det-thresholds { list-style: none; padding-left: 0; }
+figure.notes .det-thresholds li { margin: 4px 0; }
+/* per-detector count columns on the index page */
+.det-col { text-align: right; }
+th.det-col { white-space: nowrap; }
+/* observed precision under a count, greyed while provisional (under the sample
+   target) */
+.dp { display: block; font-size: .82em; color: var(--muted); }
+.dp.provisional { opacity: .55; }
+figure.notes p { margin: 0 0 6px; }
+figure.notes .notes-h { margin: 8px 0 2px; }
+figure.notes ul { margin: 0; padding-left: 16px; }
+figure.notes li { margin: 1px 0; }
+canvas { width: 100%; height: 150px; display: block; }
+
+/* tables */
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: .85em; }
+th.num a { color: var(--muted); }
+th.num a.active { color: var(--accent); }
+td .sp { font-weight: 500; }
+td .sci { display: block; }
+/* A verdict count link takes its cell's verdict colour. */
+td.num a { color: inherit; }
+.ok { color: var(--ok); } .bad { color: var(--bad); }
+.likely { color: var(--likely); }
+.maybe { color: var(--maybe); } .todo { color: var(--todo); }
+
+/* species page */
+.crumbs { display: flex; gap: 14px; align-items: center; margin: 4px 0 12px; }
+.crumbs .spacer { flex: 1; }
+.crumbs-bottom { margin: 18px 0 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.species-head { display: grid; grid-template-columns: 200px 1fr;
+  gap: 18px; align-items: start; }
+/* Species photo and credit. The photo's height follows the image, so no photo is
+   cropped. */
+.species-head .photo { width: 200px; height: auto;
+  border-radius: 8px; background: var(--panel); display: block; }
+.photo-wrap { width: 200px; }
+.credit { margin: 4px 0 0; font-size: .72em; color: var(--muted); line-height: 1.3; }
+.credit a { color: var(--sci); }
+.species-head .species-charts { grid-column: 1 / -1; }
+.locs { list-style: none; padding: 0; margin: 8px 0; display: flex;
+  flex-wrap: wrap; gap: 6px 16px; }
+.locs li { display: flex; gap: 6px; }
+
+/* clip controls */
+/* The species page's clip toolbar (mode buttons, show count, filters) above the clip list. */
+.cliptools { display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+  margin: 24px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.clipctl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cliplabel { color: var(--muted); font-size: .82em; text-transform: uppercase; letter-spacing: .04em; }
+.rulebtns { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.rulebtn { padding: 4px 12px; font-size: .85em; color: var(--ink); text-decoration: none;
+  background: var(--bg); border-left: 1px solid var(--line); }
+.rulebtn:first-child { border-left: 0; }
+.rulebtn:hover { background: var(--panel); }
+.rulebtn.on { background: var(--accent); color: var(--bg); font-weight: 600; }
+.rulebtn.off { color: var(--muted); opacity: .45; cursor: not-allowed; }
+.rulebtn.off:hover { background: none; }
+.nctl { margin: 0; }
+.nctl label { color: var(--muted); font-size: .82em; }
+.clip-spaced { color: var(--sci); font-size: .8em; }
+.cliphelp { margin: 4px 0 12px; color: var(--ink); font-size: .9em; line-height: 1.45; }
+
+/* All mode's page links, and the message when no clip matches */
+.pagination { display: flex; gap: 14px; align-items: center; justify-content: center;
+  margin: 14px 0; font-size: .9em; }
+.pagination a { color: var(--accent); text-decoration: none; padding: 3px 10px;
+  border: 1px solid var(--line); border-radius: 8px; }
+.pagination a:hover { background: var(--panel); }
+.pagination .muted { padding: 3px 10px; border: 1px solid transparent; }
+.pagination .pageof { color: var(--muted); }
+.clips-empty { margin: 20px 0; color: var(--muted); text-align: center; }
+
+/* Conservation-status badge. .sev-N is the severity from _STATUS_SEVERITY in app.py:
+   4 critically endangered, 3 endangered, 2 vulnerable, 1 other listed, 0 not listed. */
+.constatus { display: inline-block; margin: 4px 0 0; padding: 2px 9px; border-radius: 10px;
+  font-size: .76em; font-weight: 600; border: 1px solid var(--line); color: var(--muted); }
+.constatus a { color: inherit; text-decoration: underline; }
+.constatus.sev-0 { color: var(--muted); }
+.constatus.sev-1 { background: #5a4a1f; border-color: #7a661f; color: #f0e2b0; }
+.constatus.sev-2 { background: #6b4a14; border-color: #93651b; color: #ffd9a0; }
+.constatus.sev-3 { background: #6e2f1c; border-color: #9a3f24; color: #ffc2ad; }
+.constatus.sev-4 { background: #7a1f1f; border-color: #a82a2a; color: #ffb3b3; }
+/* finished precision-estimate dialog (showFinishedNotice) */
+.finished-notice { background: var(--panel); color: var(--ink); border: 1px solid var(--accent);
+  border-radius: 8px; padding: 16px 20px; max-width: 34em; font-size: 1.02em; line-height: 1.45; }
+.finished-notice::backdrop { background: rgba(0, 0, 0, .55); }
+.finished-notice p { margin: 0 0 12px; }
+.finished-actions { display: flex; gap: 16px; align-items: center; justify-content: flex-end;
+  margin-bottom: 0 !important; }
+.finished-actions button, .finished-switch { font: inherit; text-decoration: none; padding: 6px 14px; border-radius: 6px;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--bg); cursor: pointer; }
+.finished-notice[data-part="1"] .finished-switch:not([hidden]) ~ button { background: none; color: var(--accent); }
+.finished-notice [hidden] { display: none; }
+
+/* confusion-pair advisory (db.advisory_for) */
+.advisory { display: flex; gap: 8px; align-items: baseline; margin: 8px 0 0;
+  padding: 7px 10px; border: 1px solid #7a661f; border-left: 3px solid var(--maybe);
+  border-radius: 6px; background: #2a2716; font-size: .84em; line-height: 1.4;
+  color: #f0e2b0; }
+.advisory-tag { flex: none; font-size: .72em; font-weight: 700; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--maybe); }
+.advisory-text { color: var(--ink); }
+.reflabel { font-size: .72em; font-weight: 700; letter-spacing: .04em;
+  text-transform: uppercase; white-space: nowrap; color: var(--bg);
+  background: var(--accent); padding: 3px 8px; border-radius: 10px; }
+.refcredit { margin: 0; }
+.refcredit-item { display: none; }
+.refcredit-item.on { display: inline; }
+/* Licence and trimmed flag in a reference clip's credit. The -nd classes mark a
+   no-derivatives licence, which forbids distributing a trimmed excerpt. */
+.lic { color: var(--muted); }
+.lic-nd { color: var(--bad); font-weight: 700; }
+.trimflag { color: var(--muted); border: 1px solid var(--line); border-radius: 3px;
+  padding: 0 .35em; font-size: .92em; letter-spacing: .02em; white-space: nowrap; }
+.trimflag-nd { color: var(--bad); border-color: var(--bad); font-weight: 700; }
+/* Shown in place of a credit for a reference clip the credits sidecar has no row for. */
+.credit-missing { font-style: italic; color: var(--muted); }
+.ref-switch { display: inline-flex; gap: 4px; }
+.ref-clip-btn { padding: 2px 8px; font-size: .8em; color: var(--ink); cursor: pointer;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+.ref-clip-btn:hover { background: var(--panel); }
+.ref-clip-btn.on { background: var(--accent); color: var(--bg); font-weight: 600; }
+.clip { background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;
+  display: grid; column-gap: 10px;
+  grid-template-columns: minmax(110px, max-content) max-content max-content minmax(0, 1fr); }
+/* The card's columns: name, detector, window key, verdicts. Every card child spans all four.
+   min-width: 0 stops the spectrogram widening the grid. The verdict lines and the containers
+   that hold them are subgrids of the card. */
+.clip > *, .cospecies > * { grid-column: 1 / -1; min-width: 0; }
+.clip > .verdicts, .own-lines, .cospecies, .cospecies-rows { display: grid;
+  grid-template-columns: subgrid; column-gap: 10px; align-items: baseline; }
+.clip-main { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.conf { font-weight: 700; min-width: 48px; color: var(--accent); }
+/* Detector badge (model_badge in _macros.html), coloured by detector profile. A new
+   profile needs its own .m-<profile> rule here and under .corow .cg-slot. */
+.mbadge { display: inline-flex; align-items: center; padding: .1em .5em;
+  border-radius: 4px; font-size: .82em; font-weight: 600; letter-spacing: .02em;
+  white-space: nowrap; vertical-align: middle; border: 1px solid; }
+.mbadge.m-birds { background: #14201f; color: #7fd3ec; border-color: #3f7d84; }
+.mbadge.m-frogs { background: #1c1626; color: #c8a4f2; border-color: #6a5299; }
+.mbadge.m-perch { background: #241803; color: #e8a24a; border-color: #8a6633; }
+.mbadge.m-human { background: #16240f; color: #a8e07f; border-color: #5f8a3d; }
+.clip-loc { color: var(--muted); font-size: .82em; }
+.clip-loc .when { color: var(--sci); }
+/* The clip's link, remarks mark and history toggle, held together as one group at the
+   right-hand end of a verdict line. */
+.line-tools { display: inline-flex; align-items: center; gap: 10px; margin-left: auto;
+  white-space: nowrap; }
+/* The clip's address link, copied to the clipboard on click by wireCopyLinks in app.js. */
+.copy-link { display: inline-flex; align-items: center; gap: 3px;
+  color: var(--accent); font-size: .85em; white-space: nowrap; }
+.copy-link:hover { text-decoration: underline; }
+.copy-link .link-icon { vertical-align: -2px; }
+.clip:target { outline: 2px solid var(--ok); outline-offset: 4px; }
+/* Reference-call popup (openRefPopup in app.js). */
+.refpop-overlay { position: fixed; inset: 0; z-index: 60;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  display: flex; align-items: center; justify-content: center; padding: 24px; }
+.refpop { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; width: min(960px, 94vw); max-height: 88vh; overflow: auto;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .5); }
+.refpop-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.refpop-head b { font-size: 1.05em; }
+.refpop-page { margin-left: auto; font-size: .85em; }
+.refpop-close { background: none; border: none; color: var(--muted); cursor: pointer;
+  font-size: 1.3em; line-height: 1; padding: 2px 6px; }
+.refpop-close:hover { color: var(--ink); }
+.refpop-none { color: var(--muted); font-size: .9em; }
+.refpop .ref-spec-panel { margin: 0; }
+
+/* Context stepping to the adjacent audio windows (spectrogram.js). A clip showing a
+   context window carries .ctx-off, which disables its review controls. */
+.ctx-nav { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; }
+.ctx-nav .ctx-prev, .ctx-nav .ctx-next { background: var(--bg); color: var(--ink);
+  border: 1px solid var(--line); cursor: pointer; font-size: .95em; line-height: 1;
+  width: 22px; height: 22px; border-radius: 6px; }
+.ctx-nav .ctx-prev { border-radius: 6px 0 0 6px; }
+.ctx-nav .ctx-next { border-radius: 0 6px 6px 0; margin-left: -1px; }
+.ctx-nav button:hover:not(:disabled) { border-color: var(--accent); }
+.ctx-nav button:disabled { opacity: .35; cursor: default; }
+/* The context status and its back button overlay the player's 20 px waveform strip.
+   The zero-height anchor stays outside .spec-host because every player rebuild replaces
+   the host's children. */
+.ctx-anchor { position: relative; height: 0; }
+.ctx-status { position: absolute; top: 8px; right: 0; z-index: 5; height: 20px;
+  display: inline-flex; align-items: center; gap: 6px; padding: 0 2px 0 8px;
+  border-radius: 4px; background: color-mix(in srgb, var(--bg) 85%, transparent);
+  color: #e8b04b; font-size: .82em; white-space: nowrap; }
+.ctx-status[hidden] { display: none; }
+.ctx-back { background: var(--bg); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 6px; cursor: pointer; font-size: .95em; padding: 0 8px; height: 18px; }
+.ctx-back:hover { border-color: var(--accent); }
+.clip.ctx-off .verdicts, .clip.ctx-off .correction, .clip.ctx-off .cospecies {
+  opacity: .35; pointer-events: none; }
+
+/* Day-part badge (dawn, day, dusk, night) from sun.clip_sun(). */
+.daypart { display: inline-flex; align-items: center; gap: .3em; padding: .1em .55em;
+  border-radius: 4px; font-size: .82em; font-weight: 600; white-space: nowrap;
+  vertical-align: middle; border: 1px solid; cursor: default; }
+.daypart .dp-rel { font-weight: 400; opacity: .8; }
+.dp-day   { background: #2a2410; color: #ecd77f; border-color: #8a7833; }
+.dp-night { background: #141b2a; color: #93b0e8; border-color: #3d517d; }
+.dp-dawn  { background: #29190f; color: #f0aa72; border-color: #8a5c33; }
+.dp-dusk  { background: #221426; color: #cf9ae0; border-color: #6f4a80; }
+.play-btn { background: var(--accent); color: #14210f; border: none; cursor: pointer;
+  width: 30px; height: 30px; border-radius: 50%; font-size: .9em; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.play-btn:hover { filter: brightness(1.1); }
+.play-time { color: var(--muted); font-size: .8em; font-variant-numeric: tabular-nums;
+  min-width: 72px; }
+.spec-host, .ref-spec-host { width: 100%; margin-top: 8px; position: relative;
+  /* Reserves the built player's height: the 20 px waveform plus SPEC_OPTS.height in
+     spectrogram.js. */
+  min-height: 150px; }
+/* Frequency-axis title, overlaid on the plot. A gutter would misalign the plot with the
+   rail's time axis. */
+.spec-host::before, .ref-spec-host::before { content: "Frequency (kHz)"; position: absolute;
+  top: 10px; left: 3px; z-index: 4; font-size: 8px; letter-spacing: .03em; color: var(--muted);
+  background: color-mix(in srgb, var(--bg) 72%, transparent); padding: 0 3px; border-radius: 3px;
+  pointer-events: none; }
+/* Region rail under a clip's spectrogram: the seconds ruler and the window brackets
+   (drawRail in spectrogram.js). */
+.spec-rail { position: relative; margin: 1px 0 2px; height: 38px; }
+/* species.html sets has-cross on a card with own_lines or cross_grid rows. The extra
+   height holds the brackets drawRail() places at top 37px and the .rk-wlabel row. */
+.spec-rail.has-cross { height: 55px; }
+.spec-rail .rk-tick { position: absolute; top: 0; width: 1px; height: 3px; background: var(--line); }
+.spec-rail .rk-tick.sec { height: 6px; background: var(--muted); }
+.spec-rail .rk-num { position: absolute; top: 7px; font-size: 9px; line-height: 1;
+  color: var(--muted); transform: translateX(2px); font-variant-numeric: tabular-nums; }
+.spec-rail .rk-brk { position: absolute; height: 5px; border-radius: 3px; opacity: .75;
+  transition: opacity .1s, box-shadow .1s; }
+/* Time-axis title. drawRail sets its position. */
+.spec-rail .rk-axis { position: absolute; font-size: 8px; letter-spacing: .03em;
+  color: var(--muted); white-space: nowrap; }
+/* Window key (Left, Mid, Right) under each cross-grid bracket. */
+.spec-rail .rk-wlabel { position: absolute; top: 43px; font-size: 8px; line-height: 1;
+  font-weight: 800; letter-spacing: .03em; color: var(--brk-hue, var(--muted));
+  transform: translateX(-50%); white-space: nowrap; }
+/* The scored-window bracket. It dims while a cross-grid bracket is hovered. */
+.spec-rail .rk-brk.rk-main { height: 6px; opacity: 1; }
+.spec-rail .rk-brk.rk-main.dim { opacity: .3; }
+/* A cross-grid bracket while it or one of its rows is hovered. */
+.spec-rail .rk-brk.on { opacity: 1;
+  box-shadow: 0 0 0 1.5px rgba(255,255,255,.85), 0 0 8px 1px var(--brk-hue, #fff); }
+/* A pointed end on the side where the cross-grid window carries on past the drawn segment. */
+.spec-rail .rk-brk.cont-l { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.spec-rail .rk-brk.cont-r { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.spec-rail .rk-brk.cont-l::before { content: ""; position: absolute; left: -5px; top: 50%;
+  transform: translateY(-50%); width: 0; height: 0;
+  border: 3.5px solid transparent; border-left: 0; border-right-color: var(--brk-hue, #fff); }
+.spec-rail .rk-brk.cont-r::after { content: ""; position: absolute; right: -5px; top: 50%;
+  transform: translateY(-50%); width: 0; height: 0;
+  border: 3.5px solid transparent; border-right: 0; border-left-color: var(--brk-hue, #fff); }
+/* The hovered bracket's arrow grows as well as taking the outline, because drop-shadow on a
+   border triangle does not render in some browsers. */
+.spec-rail .rk-brk.on.cont-l::before {
+  border-top-width: 5px; border-bottom-width: 5px; border-right-width: 7px; }
+.spec-rail .rk-brk.on.cont-r::after {
+  border-top-width: 5px; border-bottom-width: 5px; border-left-width: 7px; }
+.spec-rail .rk-brk.on.cont-l::before,
+.spec-rail .rk-brk.on.cont-r::after {
+  filter:
+    drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff)
+    drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff)
+    drop-shadow(0 0 4px var(--brk-hue, #fff)); }
+.display-settings { display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
+  margin: 8px 0; font-size: .82em; color: var(--muted); }
+.display-settings .cospecies-default-ctl { margin: 0; }
+.display-settings .others-ctl { margin: 0; padding-left: 14px;
+  border-left: 1px solid var(--line); display: inline-flex; gap: 4px;
+  align-items: center; cursor: pointer; }
+.display-settings select { background: var(--bg); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; margin-left: 4px; }
+.ref-spec-panel { margin: 4px 0 12px; padding: 8px 10px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px;
+  position: sticky; top: 0; z-index: 6; box-shadow: 0 4px 10px rgba(0,0,0,.35); }
+.ref-spec-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 6px; }
+.ref-spec-host { width: 100%; }
+/* The "Listen to another species" picker (wireRefListenOther in app.js). */
+.ref-listen-other { margin: -6px 0 12px; color: var(--muted); font-size: .8em; }
+.ref-listen-other select { max-width: 320px; font-size: 1em; margin-left: 4px; }
+/* Line where the padding meets the detector's scored window (drawPadOverlay in
+   spectrogram.js). The padding is left untinted, because a wash reads as call energy. */
+.spec-edge { position: absolute; top: 0; bottom: 0; width: 2px; z-index: 3;
+  background: rgba(230, 239, 227, .6); cursor: help; }
+/* Already-played span on a context window (drawHeardOverlay in spectrogram.js). j-l and j-r
+   mark the edge where new audio starts. */
+.spec-heard { position: absolute; top: 0; bottom: 0; z-index: 4; pointer-events: none;
+  box-shadow: inset 0 3px 0 0 #8fb4d9; }
+.spec-heard.j-l { border-left: 2px dashed #8fb4d9; }
+.spec-heard.j-r { border-right: 2px dashed #8fb4d9; }
+.spec-heard-tag { position: absolute; top: 3px; left: 4px; font: 10px system-ui, sans-serif;
+  color: #10222f; background: #8fb4d9; padding: 0 4px; border-radius: 2px;
+  white-space: nowrap; opacity: .92; pointer-events: auto; cursor: help; }
+.verdicts { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.verdict { background: var(--bg); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 6px; padding: 4px 12px; cursor: pointer; font-size: .85em; }
+.verdict:hover { border-color: var(--accent); }
+.verdict.on.v-accept { background: var(--ok); color: #14210f; border-color: var(--ok); }
+.verdict.on.v-likely { background: var(--likely); color: #16210f; border-color: var(--likely); }
+.verdict.on.v-uncertain { background: var(--maybe); color: #211d0f; border-color: var(--maybe); }
+.verdict.on.v-reject { background: var(--bad); color: #210f0f; border-color: var(--bad); }
+.verdict.on.v-not-reviewed { background: var(--todo); color: #0f1a21; border-color: var(--todo); }
+.hist-toggle { background: none; border: none;
+  color: var(--muted); cursor: pointer; font-size: .82em; }
+.correction { display: flex; gap: 8px; margin-top: 8px; align-items: center;
+  flex-wrap: wrap; font-size: .85em; color: var(--muted); }
+.correction label { display: flex; gap: 4px; align-items: center; }
+.correction select, .correction input { background: var(--bg); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font-size: 1em; }
+.correction .remarks { flex: 1; min-width: 120px; }
+.correction.saved select, .correction.saved .remarks { border-color: var(--ok); }
+.correction .rem-saved { font-size: .9em; color: var(--ok); white-space: nowrap; }
+.correction .rem-saved:empty { display: none; }
+.note-mark { font-size: .9em; cursor: default; }   /* the clip's remarks, as a tooltip */
+/* Clip annotations: the annotate picker and a removable chip per annotation on the clip. */
+.ann-add { color: var(--muted); }
+.correction .ann-set { flex-basis: 100%; display: flex; flex-wrap: wrap;
+  gap: 4px 5px; align-items: center; }
+.correction .ann-set:empty { display: none; }
+.ann-chip { cursor: pointer; font-size: .8em; padding: 1px 8px; border-radius: 10px;
+  white-space: nowrap; background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border: 1px solid var(--accent); color: var(--ink); }
+.ann-chip .ann-x { opacity: .6; margin-left: 1px; }
+.ann-chip:hover .ann-x { opacity: 1; color: var(--bad, #e07a6a); }
+/* The follow-up annotation (⚑), a reviewer flag, gets its own colour. */
+.ann-chip[data-ann="follow-up"] { background: #2a2410; border-color: #b99a3d;
+  color: #ecd77f; }
+
+/* Co-species rows: a reviewable row for each other species detected in the clip's window. */
+.cospecies-default-ctl { display: inline-flex; gap: 6px; align-items: center;
+  font-size: .85em; color: var(--muted); margin: 6px 0; cursor: pointer; }
+/* Cells of the verdict line for the page's species. On it and its own lines the detector cell
+   holds the window key across columns 2 and 3. */
+.line-name { grid-column: 1; font-weight: 600; }
+.line-model, .corow.own .corow-model { grid-column: 2 / 4; display: flex; gap: 8px;
+  align-items: baseline; }
+.line-buttons, .corow .verdicts { grid-column: 4; display: flex; flex-wrap: wrap; gap: 6px;
+  align-items: center; }
+.corow.own .corow-model .conf { color: var(--accent); }
+.cospecies { margin-top: 8px; }
+.cospecies-toggle { background: none; border: none; color: var(--muted);
+  cursor: pointer; font-size: .82em; padding: 0; justify-self: start; }
+.cospecies-toggle .tw { display: inline-block; transition: transform .12s; }
+.cospecies.collapsed .cospecies-toggle .tw { transform: rotate(-90deg); }
+.cospecies.collapsed .cospecies-rows { display: none; }
+/* A verdict row below the first line: the page's species in another window, or another species.
+   A row with no window key carries .cg-slot-blank to fill the third column. */
+.corow { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid;
+  align-items: baseline; padding: 5px 0; border-top: 1px dashed var(--line); }
+.corow-name { overflow-wrap: anywhere; }
+.corow-model { display: flex; gap: 8px; align-items: baseline; }
+.corow-model .conf { color: var(--muted); }
+/* Window key on a cross-grid row, the same key as its bracket on the rail. */
+.corow .cg-slot { justify-self: start; font-size: .72em; font-weight: 800; line-height: 1;
+  min-width: 1.1em; text-align: center; padding: 1px 4px; border: 1px solid currentColor;
+  border-radius: 4px; background: color-mix(in srgb, currentColor 10%, transparent); cursor: help; }
+.corow .cg-slot.m-birds { color: #5cc8e8; }
+.corow .cg-slot.m-frogs { color: #b98cf0; }
+.corow .cg-slot.m-perch { color: #e0913f; }
+.corow .verdicts { margin-top: 0; }
+/* Narrow windows drop the card's columns, and each row's buttons wrap to a line of their own. */
+@media (max-width: 640px) {
+  .clip > .verdicts, .corow { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+  .line-buttons, .corow .verdicts { flex-basis: 100%; }
+}
+.corow .verdict[disabled] { opacity: .4; cursor: not-allowed; }
+/* A human row withdrawn by its creator's reject (reflect in app.js). Its verdict buttons stay
+   live, so the reject can be reversed. */
+.corow.humanrow.withdrawn .corow-name, .corow.humanrow.withdrawn .mbadge { opacity: .45; }
+.corow.humanrow.withdrawn .corow-name { text-decoration: line-through; }
+.withdrawn-tag { display: none; font-size: .72em; color: var(--muted);
+  border: 1px dashed var(--line); border-radius: 4px; padding: 0 5px; cursor: help; }
+.corow.humanrow.withdrawn .withdrawn-tag { display: inline-block; }
+/* Flash on the listed row when an added species is already there (pointAtRow in app.js).
+   The 2.4s matches the timeout in pointAtRow that removes the class. */
+@keyframes dup-hit { 0%, 60% { box-shadow: 0 0 0 3px var(--accent, #d9822b) inset; }
+  100% { box-shadow: none; } }
+.dup-hit { animation: dup-hit 2.4s ease-out; border-radius: 4px; }
+
+/* The [+ add species] line and its entry form (wireAddSpecies in app.js). The entry sets
+   display only when not [hidden], which inline-flex would override. */
+.addspecies { padding: 5px 0; border-top: 1px dashed var(--line); }
+.addsp-toggle { background: none; border: 1px dashed var(--line); color: var(--muted);
+  cursor: pointer; font-size: .82em; padding: 2px 10px; border-radius: 6px; }
+.addsp-toggle:hover { color: var(--ink); border-color: var(--muted); }
+.addsp-entry:not([hidden]) { display: inline-flex; gap: 8px; align-items: center;
+  flex-wrap: wrap; font-size: .9em; }
+.addsp-entry .addsp-name { background: var(--bg); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px;
+  min-width: 200px; font-size: .95em; }
+.addsp-entry .verdicts { margin-top: 0; }
+.addsp-entry .verdict { padding: 2px 9px; }
+.addsp-cancel { background: none; border: none; color: var(--muted); cursor: pointer;
+  font-size: 1em; padding: 0 4px; }
+.addsp-cancel:hover { color: var(--ink); }
+.history { margin-top: 8px; font-size: .82em; color: var(--muted);
+  border-top: 1px dashed var(--line); padding-top: 6px; }
+.history table { width: auto; }
+.history td { border: none; padding: 1px 10px 1px 0; }
+
+/* Deployments page (deployments.html). The state-* classes carry d.state values. */
+.state { padding: 1px 8px; border-radius: 10px; font-size: .8em; }
+.state-local { background: #2c4a2c; color: var(--ok); }
+.state-online-only { background: #243a4a; color: var(--todo); }
+.state-on-nas { background: #2c4a2c; color: var(--ok); }
+.state-partial { background: #3a3424; color: var(--maybe); }
+.state-missing { background: #4a2424; color: var(--bad); }
+/* The NAS mirror could not be read (d.on_nas is None), so its presence is unknown. */
+.state-nas-unknown { background: #3a3424; color: var(--maybe); }
+.bar { display: inline-block; width: 80px; height: 6px; background: var(--bg);
+  border-radius: 3px; overflow: hidden; vertical-align: middle; margin-left: 6px; }
+.bar span { display: block; height: 100%; background: var(--accent); }
+.flash { background: var(--panel); border: 1px solid var(--accent);
+  border-radius: 6px; padding: 8px 12px; }
+.signoff form { display: flex; gap: 6px; align-items: center; }
+button.link { background: none; border: none; color: var(--muted);
+  cursor: pointer; font-size: .8em; text-decoration: underline; padding: 0; }
+
+/* The "Back up now" bar on the deployments page (wireBackup in app.js), and the toast from
+   showToast(). */
+.backup-bar { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; }
+#backup-now { background: var(--accent); color: var(--bg); border: none;
+  border-radius: 6px; padding: 6px 12px; cursor: pointer; font-weight: 600; }
+#backup-now:disabled { opacity: .6; cursor: default; }
+
+.toast { position: fixed; right: 16px; bottom: 16px; max-width: 60ch;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--accent);
+  border-radius: 8px; padding: 10px 14px; font-size: .85em; word-break: break-all;
+  opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s;
+  pointer-events: none; }
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.err { border-color: var(--bad); }
+
+/* Clip filters on the species page, in the all and random modes. */
+.filterctl { display: inline-flex; align-items: center; gap: 10px; }
+.filterctl label { color: var(--muted); font-size: .85em; display: inline-flex;
+  align-items: center; gap: 4px; }
+.filterctl select, .filterctl input[type="search"] { background: var(--bg);
+  color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+.filterctl .comment-search input { width: 16ch; }
+/* The "not overlapping" species picker in random mode. .bad marks a without= value that names
+   no species. */
+.filterctl .without-species select { max-width: 28ch; }
+.filterctl .without-species select.bad { border-color: var(--bad); }
+/* The "by" reviewer picker. It shows while other reviewers' verdicts are on (others-on, from
+   applyOthers in app.js) or a by= filter is set (.active). */
+.filterctl .by-ctl { display: none; }
+body.others-on .filterctl .by-ctl, .filterctl .by-ctl.active { display: inline-flex; }
+
+/* Other reviewers' verdicts as read-only badges (applyOthers in app.js). The [hidden] rule is
+   needed because inline-flex overrides the hidden attribute applyOthers sets. */
+.others { display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.others[hidden], .other-badge[hidden] { display: none; }
+.other-badge { display: inline-flex; gap: 6px; align-items: center; font-size: .8em;
+  padding: 2px 9px; border-radius: 10px; border: 1px dashed var(--line);
+  color: var(--muted); background: transparent; white-space: nowrap; cursor: help; }
+.other-badge b { font-weight: 600; color: var(--ink); }
+.other-badge.v-accept { border-color: var(--ok); color: var(--ok); }
+.other-badge.v-likely { border-color: var(--likely); color: var(--likely); }
+.other-badge.v-uncertain { border-color: var(--maybe); color: var(--maybe); }
+.other-badge.v-reject { border-color: var(--bad); color: var(--bad); }
+.other-badge.v-not-reviewed { border-color: var(--line); color: var(--muted); }
+.other-badge .other-note { font-style: italic; color: var(--muted); max-width: 22em;
+  overflow: hidden; text-overflow: ellipsis; }
+.confirm-btn { background: none; border: 1px solid currentColor; color: inherit;
+  border-radius: 6px; padding: 0 6px; font-size: .9em; line-height: 1.4;
+  cursor: pointer; opacity: .8; }
+.confirm-btn:hover { opacity: 1;
+  background: color-mix(in srgb, currentColor 15%, transparent); }
+
+/* "How to review" page: prose, with the verdict buttons as they look on a clip. */
+.help { max-width: 760px; line-height: 1.5; }
+.help h1 { margin-bottom: 4px; }
+.help h2 { margin: 26px 0 8px; font-size: 1.05rem; }
+.help ul, .help ol { padding-left: 20px; }
+.help li { margin: 6px 0; }
+.help p { margin: 8px 0; }
+.help .verdict-defs { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; align-items: baseline; margin: 10px 0; }
+.help .verdict-defs dt { margin: 0; }
+.help .verdict-defs dd { margin: 0; }
+.help .verdict-defs .verdict { pointer-events: none; }
+.help sup a { text-decoration: none; padding: 0 1px; }
+.help .sources { padding-left: 22px; font-size: 0.92rem; }
+.help .sources li { margin: 8px 0; }
+.help .sources li:target { outline: 2px solid var(--accent, #7cb342); outline-offset: 4px; border-radius: 4px; }
+.help h3 { margin: 16px 0 6px; font-size: 1rem; }
+
+/* Reference-clip reports: the link on the reference panel, the reason pop-up and the list on
+   the deployments page. */
+.ref-report { margin-left: auto; font-size: .8em; color: var(--muted); }
+.ref-report:hover { color: var(--ink); }
+.ref-report.done { color: var(--ok); text-decoration: none; }
+.reprep-overlay { position: fixed; inset: 0; z-index: 70;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  display: flex; align-items: center; justify-content: center; padding: 24px; }
+.reprep { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; width: min(560px, 94vw); box-shadow: 0 12px 40px rgba(0, 0, 0, .5); }
+.reprep-head { display: flex; align-items: center; gap: 12px; }
+.reprep-head b { flex: 1; }
+.reprep-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.reprep-chip { background: var(--bg); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 12px; padding: 3px 10px; font-size: .85em; cursor: pointer; }
+.reprep-chip.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.reprep-comment { width: 100%; box-sizing: border-box; background: var(--bg); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px; font: inherit; }
+.reprep-actions { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.reprep-send { background: var(--accent); color: var(--bg); border: none; border-radius: 6px;
+  padding: 5px 12px; cursor: pointer; }
+.reprep-send:disabled { opacity: .6; cursor: default; }
+.reprep-status { font-size: .85em; color: var(--muted); }
+.refreports { margin-bottom: 18px; }
+.refrep-reason { display: inline-block; border: 1px solid var(--line); border-radius: 10px;
+  padding: 0 7px; font-size: .8em; margin: 1px 0; }
+.refrep-handle { font-size: .85em; cursor: pointer; }

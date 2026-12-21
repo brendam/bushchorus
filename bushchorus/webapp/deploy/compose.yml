@@ -1,0 +1,66 @@
+# Template Portainer stack for the review app (service `review`) and an optional
+# Cloudflare Tunnel (service `cloudflared`). Copy it to compose.local.yml, which git
+# ignores, and replace each <placeholder>. deploy.py uploads compose.local.yml as the
+# stack file. Build the image first (review-app-synology-nas-deploy.md step 1).
+services:
+  review:
+    image: bushchorus:latest
+    container_name: bushchorus
+    # Time uvicorn gets to finish in-flight requests (a clip extraction, a save) on a
+    # restart. Docker's default, 10 s, is shorter than a clip extraction can take.
+    stop_grace_period: 30s
+    restart: unless-stopped
+    ports:
+      - "<host port>:8000"                # the container side is BUSHCHORUS_PORT
+                                          # (host 8000 is taken by Portainer's Edge tunnel)
+    environment:
+      # The reviewer verdicts are recorded under (webapp/identity.py). The slug is the
+      # stored key, so it keeps its value across redeploys.
+      BUSHCHORUS_REVIEWER_ID: "<reviewer slug>"
+      BUSHCHORUS_REVIEWER: "<Reviewer Display Name>"
+      # The owner's Access login email, which maps that login to the slug above:
+      # BUSHCHORUS_REVIEWER_EMAIL: "<owner email>"
+      # More reviewers, as `slug:Display Name:email;…`. Each Access login email maps
+      # to its slug:
+      # BUSHCHORUS_REVIEWERS: "sam:Sam:sam@example.com"
+      # The Zero Trust team name and the Access application's AUD tag turn on Access
+      # token verification. Unset, the app trusts the network and ignores the header.
+      # BUSHCHORUS_ACCESS_TEAM: "<team>"
+      # BUSHCHORUS_ACCESS_AUD: "<the Access application's AUD tag>"
+      # The address the app is opened at from outside the network (scheme + host, no path).
+      # Copied clip links are built on it. Unset, a link is relative to the page's address.
+      # BUSHCHORUS_PUBLIC_URL: "https://<public host>"
+      # The deployments under review, as comma-separated ids. Unset means all.
+      # BUSHCHORUS_BATCH: "<site>/<location>,<site>/<location>"
+      # The uid and gid the app runs as: the owner of the bind mounts below (`ls -ln`
+      # inside the container shows the ids). If a mount is unreadable as them, the
+      # entrypoint logs a warning and starts the app as root.
+      PUID: "<uid>"
+      PGID: "<gid>"
+    volumes:
+      # reviews.sqlite and the clip cache (BUSHCHORUS_REVIEW_DIR). A named volume keeps
+      # them on local disk for SQLite's WAL:
+      - reviews:/data
+      # The reviews.sqlite snapshots (BUSHCHORUS_BACKUP_DIR, written with VACUUM INTO).
+      # A snapshot is a static file, so this folder can be on a network or synced share:
+      - "<deploy share>/<deploy folder>/backups:/backups"
+      # The recordings clips are cut from (BUSHCHORUS_NAS_AUDIO), as <site>/<location>/:
+      - "<audio share>/<recordings folder>:/audio:ro"
+      # The pipeline's outputs: detection stores, reports, species photos and reference calls,
+      # at their places under the image's local/ root (BUSHCHORUS_LOCAL_DIR):
+      - "<deploy share>/<deploy folder>/data/results:/app/bushchorus/local/results:ro"
+      - "<deploy share>/<deploy folder>/data/reports:/app/bushchorus/local/reports:ro"
+      - "<deploy share>/<deploy folder>/data/clips:/app/bushchorus/local/clips:ro"
+
+  # Optional Cloudflare Tunnel for reviewers outside the network. It reaches the app at
+  # http://bushchorus:8000 on the stack's network, so the app publishes no public port.
+  # The token is per tunnel (Zero Trust > Networks > Tunnels > <tunnel> > Configure).
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: "<paste the tunnel token>"
+    restart: unless-stopped
+
+volumes:
+  reviews:                                # deleting this volume deletes reviews.sqlite

@@ -1,0 +1,37 @@
+# Species-name redirects for perch_build_allowlist.py: <source name><TAB><Perch class>.
+# Applied to every source's names before they are matched to Perch's classes, whose
+# labels follow eBird taxonomy. A line without a TAB is ignored. Text after '#' is a comment.
+# A build lists the names that matched no class in unmatched_names.txt under config.PERCH_TABLES.
+
+# --- raptors (eBird genus split Accipiter -> Tachyspiza) ---
+Accipiter fasciatus	Tachyspiza fasciata
+Accipiter cirrocephalus	Tachyspiza cirrocephala
+Accipiter novaehollandiae	Tachyspiza novaehollandiae
+
+# --- cuckoos (genus renames) ---
+Cacomantis pallidus	Heteroscenes pallidus
+Chrysococcyx basalis	Chalcites basalis
+Chrysococcyx lucidus	Chalcites lucidus
+Chrysococcyx osculans	Chalcites osculans
+
+# --- parrots / cockatoos / dove ---
+Calyptorhynchus funereus	Zanda funerea
+Psephotus varius	Psephotellus varius
+Streptopelia chinensis	Spilopelia chinensis
+
+# --- ibis ---
+Threskiornis moluccus	Threskiornis molucca
+
+# --- nomadic or irruptive: remove if they add false positives ---
+Lophochroa leadbeateri	Cacatua leadbeateri
+Sugomel niger	Sugomel nigrum
+
+# --- frogs (Litoria -> Ranoidea split; spelling fixes) ---
+Litoria raniformis	Ranoidea raniformis
+Pseudophryne bibroni	Pseudophryne bibronii
+Neobatrachus sudellae	Neobatrachus sudelli
+
+# --- mammals ---
+# Krefft's Glider (P. notatus) was split from the Sugar Glider (P. breviceps). Perch's
+# breviceps class was trained on south-eastern Australian animals now called notatus.
+Petaurus notatus	Petaurus breviceps
