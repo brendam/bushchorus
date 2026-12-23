@@ -51,7 +51,7 @@ conda activate bushchorus_env
 This installs the pipeline's packages:
 
 ```bash
-pip install birdnet-analyzer matplotlib timezonefinder guano
+pip install birdnet-analyzer==2.4.0 matplotlib timezonefinder guano
 ```
 
 The install brings in about 70 packages, TensorFlow among them. It took about four minutes on
