@@ -252,13 +252,14 @@ def test_extract_cuts_with_input_seek_and_pad(
     expected = clips_cache.cache_path("birds", "X", LOC_1,
                                       "20240912_030750.WAV", 39.0, "Genus species")
     assert out == expected and out.exists()
-    assert not out.with_suffix(".tmp.wav").exists()      # renamed into place
+    assert list(out.parent.iterdir()) == [out]            # renamed into place
     argv = log.read_text().splitlines()
     assert argv[argv.index("-ss") + 1] == "38.000"        # start - pad
     assert argv[argv.index("-t") + 1] == "5.000"          # (end - start) + 2*pad
     assert argv.index("-ss") < argv.index("-i")           # -ss before -i seeks the input
     assert argv[argv.index("-i") + 1] == str(src)
-    assert argv[-1] == str(out.with_suffix(".tmp.wav"))   # writes the temp, not the final
+    temp = Path(argv[-1])                                 # writes the temp, not the final
+    assert temp.parent == out.parent and temp.name.endswith(".tmp.wav")
 
 
 def test_extract_clamps_start_at_zero_and_honours_pad_override(
@@ -287,8 +288,28 @@ def test_extract_raises_and_leaves_no_temp_when_ffmpeg_fails(
     expected = clips_cache.cache_path("birds", "X", LOC_1,
                                       "20240912_030750.WAV", 39.0, "Genus species")
     assert not expected.exists()
-    assert not expected.with_suffix(".tmp.wav").exists()
     assert list(expected.parent.glob("*")) == []          # nothing half-written
+
+
+def test_extract_two_requests_cutting_one_clip_at_once(
+        tmp_path, monkeypatch, review_dir, neutral_deployments):
+    _plant_source(tmp_path, monkeypatch)
+    temps = []
+
+    def second_request_during_the_first(argv):
+        temps.append(argv[-1])
+        Path(argv[-1]).write_bytes(b"RIFFfake")
+        if len(temps) == 1:
+            _cut()
+        return 0
+
+    monkeypatch.setattr(clips_cache.subprocess, "call", second_request_during_the_first)
+
+    out = _cut()
+
+    assert out is not None and out.read_bytes() == b"RIFFfake"
+    assert len(set(temps)) == 2
+    assert list(out.parent.iterdir()) == [out]
 
 
 def test_extract_raises_when_ffmpeg_is_not_installed(

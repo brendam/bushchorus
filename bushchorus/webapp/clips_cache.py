@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import glob
 import os
+import secrets
 import subprocess
 import threading
 from pathlib import Path
@@ -124,7 +125,7 @@ def extract_clip(*, profile: str, common_name: str, deployment_id: str,
     ss = max(0.0, float(start_s) - pad)
     dur = (float(end_s) - float(start_s)) + 2 * pad
     out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out.with_suffix(".tmp.wav")
+    tmp = out.with_suffix(f".{secrets.token_hex(4)}.tmp.wav")
     try:
         rc = subprocess.call(
             [settings.FFMPEG, "-v", "error", "-y",
@@ -158,7 +159,8 @@ def evict_lru(keep: set[Path] | None = None,
         files = []
         total = 0
         for p in settings.CLIP_CACHE_DIR.rglob("*.wav"):
-            # extract_clip() writes a new clip to <name>.tmp.wav and then renames it.
+            # A cut extract_clip() is still writing.
+            # Deleting it makes that call's os.replace() fail.
             if p.name.endswith(".tmp.wav"):
                 continue
             try:
