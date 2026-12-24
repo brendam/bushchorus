@@ -1,5 +1,7 @@
 # bushchorus — acoustic monitoring of birds, frogs and mammals
 
+[![CI](https://github.com/brendam/bushchorus/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/brendam/bushchorus/actions/workflows/ci.yml) [![Install](https://github.com/brendam/bushchorus/actions/workflows/install.yml/badge.svg?branch=main)](https://github.com/brendam/bushchorus/actions/workflows/install.yml) [![Latest release](https://img.shields.io/github/v/release/brendam/bushchorus)](https://github.com/brendam/bushchorus/releases/latest) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+
 Passive acoustic monitoring of **birds, frogs and mammals**, developed on Box-Ironbark woodland
 in central Victoria, Australia. AudioMoth recorders capture audio in the field; this project
 detects and identifies species from those recordings and logs **how often each species is
