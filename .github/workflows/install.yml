@@ -38,7 +38,19 @@ jobs:
       - name: Analyse it with BirdNET 2.4 and BirdNET 3.0
         working-directory: bushchorus
         run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/step02.log"
+          pauses=(60 120 240 480)
           for profile in birds birdnet3; do
-            python scripts/step02_run_birdnet.py --all --profile "$profile"
+            until python scripts/step02_run_birdnet.py --all --profile "$profile" 2>&1 | tee "$log"; do
+              grep -qE 'Status code: (403|429)' "$log" || exit 1
+              if [ ${#pauses[@]} -eq 0 ]; then
+                echo "::error::The model download was still refused after every retry"
+                exit 1
+              fi
+              echo "::warning::The $profile model download was refused; trying again in ${pauses[0]} seconds"
+              sleep "${pauses[0]}"
+              pauses=("${pauses[@]:1}")
+            done
             find local/results/"$profile"/raw -name '20260101_060000*.results.csv' | grep .
           done
