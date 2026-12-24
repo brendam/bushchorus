@@ -128,7 +128,7 @@ def measure(path: Path, *, timeout: int = 120) -> Levels:
         proc = subprocess.run(
             [FFMPEG, "-nostdin", "-v", "info", "-i", str(path),
              "-af", "volumedetect", "-f", "null", "-"],
-            capture_output=True, text=True, timeout=timeout)
+            capture_output=True, text=True, encoding="utf-8", timeout=timeout)
     except FileNotFoundError:
         lev.error = f"{FFMPEG} not found"
         return lev
@@ -157,7 +157,7 @@ def _probe(path: Path, *, timeout: int = 60) -> tuple[float | None, str | None]:
             [FFPROBE, "-v", "error", "-select_streams", "a:0", "-show_entries",
              "format=duration:stream=codec_name",
              "-of", "default=nokey=1:noprint_wrappers=1", str(path)],
-            stderr=subprocess.DEVNULL, text=True, timeout=timeout)
+            stderr=subprocess.DEVNULL, text=True, encoding="utf-8", timeout=timeout)
     except (OSError, subprocess.SubprocessError):
         return None, None
     dur: float | None = None
@@ -303,7 +303,7 @@ def append_check_row(log_path: Path, res: CheckResult) -> None:
     log_path = Path(log_path)
     log_path.parent.mkdir(parents=True, exist_ok=True)
     new = not log_path.exists() or log_path.stat().st_size == 0
-    with log_path.open("a", newline="") as fh:
+    with log_path.open("a", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=CHECK_FIELDS)
         if new:
             w.writeheader()

@@ -45,7 +45,7 @@ def load_local_env(path: Path = LOCAL_ENV) -> dict[str, str]:
     """Settings from deploy.local.env. An environment variable named in _KEYS overrides the file."""
     values: dict[str, str] = {}
     if path.exists():
-        for line in path.read_text().splitlines():
+        for line in path.read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if not line or line.startswith("#") or "=" not in line:
                 continue
@@ -90,7 +90,8 @@ def token_from_keychain(label: str) -> str:
     """The Portainer access token from the macOS login keychain (never printed)."""
     try:
         out = subprocess.run(["security", "find-generic-password", "-l", label, "-w"],
-                             capture_output=True, text=True, timeout=10, check=True)
+                             capture_output=True, text=True, encoding="utf-8", timeout=10,
+                             check=True)
     except (OSError, subprocess.CalledProcessError) as e:
         sys.exit(f"deploy: no keychain item {label!r} — create it in Keychain Access "
                  f"(kind: application password, account: any) or set PORTAINER_TOKEN ({e})")
@@ -179,7 +180,7 @@ def refusal(plan: Plan, target: Target) -> str | None:
     stale paths, and a stack update while the local compose file still mounts one."""
     if not plan.stale:
         return None
-    compose = target.compose_file.read_text()
+    compose = target.compose_file.read_text(encoding="utf-8")
     kept = [s.removeprefix("mount ") for s in plan.stale
             if s.startswith("mount ") and s.removeprefix("mount ") in compose]
     if kept:
@@ -202,7 +203,7 @@ def read_plan(client: httpx.Client, target: Target, version: str, mode: str) -> 
                  f"{target.endpoint_id}, found {len(matches)}")
     stack_id = matches[0]["Id"]
     remote = client.get(f"/api/stacks/{stack_id}/file").raise_for_status().json()
-    local = target.compose_file.read_text()
+    local = target.compose_file.read_text(encoding="utf-8")
     differs = _normalise_compose(remote["StackFileContent"]) != _normalise_compose(local)
     containers = client.get(f"/api/endpoints/{target.endpoint_id}/docker/containers/json",
                             params={"all": "1"}).raise_for_status().json()
@@ -221,7 +222,7 @@ def read_plan(client: httpx.Client, target: Target, version: str, mode: str) -> 
         snap = None
     inspect = client.get(f"/api/endpoints/{target.endpoint_id}/docker/containers/"
                          f"{mine[0]['Id']}/json").raise_for_status().json()
-    stale = stale_paths(inspect, *image_paths(DOCKERFILE.read_text()))
+    stale = stale_paths(inspect, *image_paths(DOCKERFILE.read_text(encoding="utf-8")))
     if mode == "auto":
         mode = "stack" if differs or stale else "recreate"
     return Plan(portainer_version, stack_id, differs, mine[0]["Id"], mine[0]["Image"],
@@ -300,7 +301,7 @@ def build_image(client: httpx.Client, target: Target, tarball: Path) -> str:
 
 def redeploy(client: httpx.Client, target: Target, plan: Plan) -> None:
     if plan.mode == "stack":
-        body = {"StackFileContent": target.compose_file.read_text(), "Env": [],
+        body = {"StackFileContent": target.compose_file.read_text(encoding="utf-8"), "Env": [],
                 "Prune": False, "PullImage": False}
         client.put(f"/api/stacks/{plan.stack_id}", params={"endpointId": target.endpoint_id},
                    json=body, timeout=300).raise_for_status()
@@ -427,7 +428,7 @@ def main(argv: list[str] | None = None) -> None:
     cmds = verify(target, version)
     print("verified with:\n  " + "\n  ".join(cmds))
     if image_needed:
-        workdir, _ = image_paths(DOCKERFILE.read_text())
+        workdir, _ = image_paths(DOCKERFILE.read_text(encoding="utf-8"))
         try:
             with make_client(target, token) as client:
                 removed = prune_old_images(client, target, workdir)

@@ -111,7 +111,7 @@ def applied_exclusions(sites: list[str], root: Path | None = None) -> dict[str, 
         if not path.exists():
             out[site] = []
             continue
-        data = tomllib.loads(path.read_text())
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
         out[site] = sorted(data.get("exclude", {}).get("species", []))
     return out
 

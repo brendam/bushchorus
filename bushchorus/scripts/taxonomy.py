@@ -19,7 +19,7 @@ def load_aliases(path: Path) -> dict[str, str]:
     """The search name for each Perch label in a name_aliases.csv file."""
     out: dict[str, str] = {}
     if path.exists():
-        with path.open(newline="") as f:
+        with path.open(newline="", encoding="utf-8") as f:
             reader = csv.reader(f)
             next(reader, None)
             for row in reader:
@@ -56,7 +56,7 @@ def read_common_lookup(path: Path) -> dict[str, str]:
     A row with a blank common name is omitted and its species counts as absent."""
     out: dict[str, str] = {}
     if path.exists():
-        with path.open(newline="") as f:
+        with path.open(newline="", encoding="utf-8") as f:
             reader = csv.reader(f)
             next(reader, None)
             for row in reader:
@@ -69,7 +69,7 @@ def read_common_lookup(path: Path) -> dict[str, str]:
 def write_common_lookup(path: Path, mapping: dict[str, str]) -> None:
     """Write *mapping* to a species_common.csv file, sorted by scientific name."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="") as f:
+    with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["scientific_name", "common_name"])
         for sci in sorted(mapping):

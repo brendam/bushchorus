@@ -71,7 +71,7 @@ def read_status_cache(path: Path) -> dict[str, dict]:
     """Rows of an earlier conservation_status.csv at *path*, by scientific name."""
     if not path.exists():
         return {}
-    with path.open(newline="") as f:
+    with path.open(newline="", encoding="utf-8") as f:
         return {sci: _with_region(r) for r in csv.DictReader(f)
                 if (sci := (r.get("scientific_name") or "").strip())}
 
@@ -184,7 +184,7 @@ def main():
             print(f"  · {common:30} not listed")
 
     out.parent.mkdir(parents=True, exist_ok=True)
-    with out.open("w", newline="") as f:
+    with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)

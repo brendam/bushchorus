@@ -105,12 +105,11 @@ the site profile excludes (the pipeline guide's [What step 3 keeps](pipeline.md#
 | `lat`, `lon` | TEXT | the deployment's position at the fullest precision the pipeline has, taken from `DEPLOYMENT.private.txt` where one exists. Empty when it has none. |
 
 The command below counts the frog detections of each species, using `sqlite3`, the SQLite
-command-line tool. Any SQLite browser opens the store too. Run it from the `bushchorus/`
-folder.
+command-line tool. Windows does not come with it. Any SQLite browser opens the store too, and
+`detections.csv` opens in a spreadsheet. Run it from the `bushchorus/` folder.
 
 ```bash
-sqlite3 local/results/frogs/detections.sqlite \
-  "SELECT common_name, COUNT(*) FROM detections GROUP BY 1 ORDER BY 2 DESC;"
+sqlite3 local/results/frogs/detections.sqlite "SELECT common_name, COUNT(*) FROM detections GROUP BY 1 ORDER BY 2 DESC;"
 ```
 
 ## Reports

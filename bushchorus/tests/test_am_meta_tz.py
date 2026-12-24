@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
 import am_meta
@@ -66,3 +67,9 @@ def test_half_hour_file_localises_and_falls_back(tmp_path, capsys):
     assert am_meta.deployment_offset_hours(tmp_path) == 9.5
     assert am_meta.file_offset_hours(tmp_path / "nope.WAV", default=9.5) == 9.5
     assert "using offset +9.5h" in capsys.readouterr().err
+
+
+def test_file_offset_is_read_where_file_details_have_no_block_count(tmp_path, monkeypatch):
+    w = _wav(tmp_path / "20240615_060000.WAV", WINTER)
+    monkeypatch.setattr(Path, "stat", lambda self, **k: SimpleNamespace(st_size=100))
+    assert am_meta.file_offset_hours(w) == 10

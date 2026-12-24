@@ -116,7 +116,7 @@ def load_overrides(path) -> dict[str, str]:
     out: dict[str, str] = {}
     if not path.exists():
         return out
-    for line in path.read_text().splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         line = line.split("#", 1)[0].strip()
         if not line or line == "scientific_name,class":
             continue
@@ -145,7 +145,7 @@ def write_csv(path, mapping) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     rows = ["scientific_name,class"]
     rows += [f"{name},{cls}" for name, cls in sorted(mapping.items())]
-    path.write_text("\n".join(rows) + "\n")
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------
@@ -173,7 +173,7 @@ def _load_profile_coords(name: str) -> tuple[float, float]:
     path = config.profile_path(name)
     if not path.exists():
         raise SystemExit(f"profile not found: {path}")
-    loc = tomllib.loads(path.read_text()).get("location", {})
+    loc = tomllib.loads(path.read_text(encoding="utf-8")).get("location", {})
     return (loc["lat"], loc["lon"])
 
 

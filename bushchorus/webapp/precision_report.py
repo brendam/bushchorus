@@ -81,7 +81,7 @@ def to_csv(table: list[dict]) -> str:
 
 def write(cls: str, scope_ids: list[str] | None, out_dir: Path) -> Path:
     path = out_dir / f"precision-{cls}.csv"
-    path.write_text(to_csv(rows(cls, scope_ids)))
+    path.write_text(to_csv(rows(cls, scope_ids)), encoding="utf-8")
     return path
 
 
@@ -92,7 +92,7 @@ def write_agreement(profiles: list[str], out_dir: Path) -> Path:
     w = csv.DictWriter(buf, fieldnames=AGREEMENT_COLUMNS, lineterminator="\n")
     w.writeheader()
     w.writerows(relisten.agreement_by_month(profiles))
-    path.write_text(buf.getvalue())
+    path.write_text(buf.getvalue(), encoding="utf-8")
     return path
 
 

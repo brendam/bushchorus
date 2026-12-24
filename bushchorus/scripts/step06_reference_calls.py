@@ -468,7 +468,7 @@ def main():
         species = [(s, c) for s, c in species if s.lower() == args.species.lower()]
     if args.species_file:
         wanted = {ln.strip().lower() for ln in
-                  Path(args.species_file).read_text().splitlines()
+                  Path(args.species_file).read_text(encoding="utf-8").splitlines()
                   if ln.strip() and not ln.lstrip().startswith("#")}
         species = [(s, c) for s, c in species if s.lower() in wanted]
         print(f"(restricted to {len(species)} of {len(wanted)} listed species "

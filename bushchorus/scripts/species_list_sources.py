@@ -207,7 +207,7 @@ def source_vicfrognet(*, labels_path: Path | None = None) -> set[str]:
     if not path or not path.exists():
         return set()
     names: set[str] = set()
-    for line in path.read_text().splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line:
             continue
@@ -223,7 +223,7 @@ def source_curated(path: Path) -> set[str]:
     if not path.exists():
         return set()
     names: set[str] = set()
-    for line in path.read_text().splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         line = line.split("#", 1)[0].strip()
         if line:
             names.add(line)

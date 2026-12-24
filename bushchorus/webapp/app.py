@@ -1799,7 +1799,7 @@ def _reference_clip_credits(profile: str, scientific_name: str) -> list[dict]:
         if p.exists():
             out = []
             try:
-                with p.open(newline="") as f:
+                with p.open(newline="", encoding="utf-8") as f:
                     for row in csv.DictReader(f):
                         attribution = row.get("attribution", "")
                         lic = row.get("license", "")
@@ -1865,7 +1865,7 @@ def _photo_credit(profile: str, scientific_name: str) -> dict | None:
         return None
     names = set(db.synonyms_of(scientific_name))
     try:
-        with path.open(newline="") as f:
+        with path.open(newline="", encoding="utf-8") as f:
             for row in csv.DictReader(f):
                 if row.get("scientific_name") in names:
                     return {"author": _clean_author(row.get("author", "")),
@@ -1903,7 +1903,7 @@ def _reference_credit(profile: str, scientific_name: str) -> dict | None:
         return None
     names = set(db.synonyms_of(scientific_name))
     try:
-        with path.open(newline="") as f:
+        with path.open(newline="", encoding="utf-8") as f:
             for row in csv.DictReader(f):
                 if row.get("scientific_name") in names:
                     attribution = row.get("attribution", "")
@@ -1955,7 +1955,7 @@ def _conservation_status(profile: str, scientific_name: str) -> dict:
     rows: dict[str, dict] = {}
     if path.exists():
         try:
-            with path.open(newline="") as f:
+            with path.open(newline="", encoding="utf-8") as f:
                 rows = {r.get("scientific_name", ""): r for r in csv.DictReader(f)}
         except OSError:
             pass

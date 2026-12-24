@@ -92,7 +92,8 @@ def file_offset_hours(wav_path: Path, default: float = 0) -> float:
     offh = default
     try:
         st = wav_path.stat()
-        if st.st_blocks == 0:                 # dataless file: reading it would trigger a download
+        # dataless file: reading it would trigger a download
+        if getattr(st, "st_blocks", None) == 0:
             print(f"WARNING: {wav_path.name}: online-only (no local bytes); using offset "
                   f"{default:+g}h (timestamp may be wrong if this folder mixes offsets)",
                   file=sys.stderr)

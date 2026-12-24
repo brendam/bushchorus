@@ -46,14 +46,14 @@ def _analyze(indir: Path, outdir: Path, classifier: str | None) -> None:
     else:
         cmd += ["--birdnet", "2.4"]
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-                   text=True)
+                   text=True, encoding="utf-8")
 
 
 def _parse_windows(csv_path: Path) -> list[tuple[float, float, float, str]]:
     """All (start_s, end_s, confidence, scientific_name) rows from one analyzer CSV."""
     import csv as _csv
     out: list[tuple[float, float, float, str]] = []
-    with csv_path.open(newline="") as fh:
+    with csv_path.open(newline="", encoding="utf-8") as fh:
         for r in _csv.DictReader(fh):
             try:
                 out.append((float(r["Start (s)"]), float(r["End (s)"]),

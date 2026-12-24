@@ -364,12 +364,13 @@ python scripts/step11_reconcile_reviews.py --reviews <path>/reviews.sqlite --pro
 
 ### `run_perch_batch.sh`
 
-Starts one background `step02_run_birdnet.py` process per deployment, so several deployments
-are analysed at once. With no arguments it takes every deployment that is not marked `skip` and
-whose `source` is not `ad-hoc` (the sources are listed under [recording sources](#for-maintainers-recording-sources)). Each process
-writes its own log in `logs/`, and start-up errors go to `logs/launch_errors.log` (the
-environment guide's [Running a full Perch batch](environment.md#running-a-full-perch-batch) section). When every process has finished, run
-`step03_aggregate.py` and `step05_report.py` for the detector profile.
+A shell script for macOS and Linux. It starts one background `step02_run_birdnet.py` process
+per deployment, so several deployments are analysed at once. With no arguments it takes every
+deployment that is not marked `skip` and whose `source` is not `ad-hoc` (the sources are listed
+under [recording sources](#for-maintainers-recording-sources)). Each process writes its own log in `logs/`, and start-up errors go to
+`logs/launch_errors.log` (the environment guide's [Running a full Perch batch](environment.md#running-a-full-perch-batch) section). When
+every process has finished, run `step03_aggregate.py` and `step05_report.py` for the detector
+profile.
 
 This starts Perch on two deployments:
 

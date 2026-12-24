@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import csv
+import io
 import logging
 import sys
 from datetime import datetime
@@ -43,7 +44,7 @@ def log_perf(row: dict, perf_log: Path | None = None) -> None:
     perf_log = perf_log or PERF_LOG
     perf_log.parent.mkdir(parents=True, exist_ok=True)
     new = not perf_log.exists()
-    with perf_log.open("a", newline="") as fh:
+    with perf_log.open("a", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=PERF_FIELDS)
         if new:
             w.writeheader()
@@ -62,7 +63,7 @@ def setup_logging(profile: str, dep_ids: list[str], when: datetime | None = None
     path = log_dir / f"{profile}_{slug}_{when:%Y%m%d-%H%M%S}.log"
 
     fmt = logging.Formatter(_LOG_FORMAT, _DATE_FORMAT)
-    file_h = logging.FileHandler(path)
+    file_h = logging.FileHandler(path, encoding="utf-8")
     file_h.setFormatter(fmt)
     console_h = logging.StreamHandler(sys.stdout)
     console_h.setFormatter(fmt)
@@ -117,7 +118,9 @@ def console_log(name: str, when: datetime | None = None):
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     path = LOG_DIR / f"{name}_{when or datetime.now():%Y%m%d-%H%M%S}.log"
     out, err = sys.stdout, sys.stderr
-    with path.open("w") as log:
+    if isinstance(out, io.TextIOWrapper):
+        out.reconfigure(errors="replace")
+    with path.open("w", encoding="utf-8") as log:
         tees = Tee(out, log), Tee(err, log)
         sys.stdout, sys.stderr = tees
         try:

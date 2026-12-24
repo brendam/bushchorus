@@ -260,6 +260,17 @@ def test_period_label_forms():
     assert order.period_label(date(2024, 9, 12), date(2024, 9, 12)) == "12 Sep 2024"
 
 
+def test_period_label_uses_no_platform_only_date_codes():
+    class PortableDate(date):
+        def strftime(self, fmt):
+            assert "%-" not in fmt and "%#" not in fmt
+            return super().strftime(fmt)
+    a, b, c = PortableDate(2024, 6, 3), PortableDate(2024, 7, 11), PortableDate(2025, 1, 4)
+    assert order.period_label(a, a) == "3 Jun 2024"
+    assert order.period_label(a, b) == "3 Jun–11 Jul 2024"
+    assert order.period_label(b, c) == "11 Jul 2024–4 Jan 2025"
+
+
 # --- The class frame and a reviewer's state ------------------------------------
 
 # Magpie rows per detector. Perch f1@10 overlaps birds f1@11 (co); perch f1@20 is alone;

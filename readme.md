@@ -40,17 +40,17 @@ settings file.
   and a review app that plays each detection's clip so you can accept or reject it.
 - **Licence.** This project's code is licensed under the MIT License. The BirdNET 2.4
   model is CC BY-NC-SA 4.0, a non-commercial licence: see [Licence](#licence).
-- **You need** conda, ffmpeg and, for the full run, an internet connection.
-- **Tested on.** The pipeline has been run on macOS only. The review app runs there too, and
-  in a Docker container built on Debian (the `python:3.11-slim` image).
+- **You need** conda, ffmpeg and, for the full run, an internet connection. How to install
+  the first two is under [Prerequisites](docs/getting-started.md#prerequisites) in the getting-started guide.
+- **Tested on.** macOS and Windows 11, for the pipeline and the review app. An automatic check
+  on Linux and Windows installs the project, analyses one recording with both BirdNET models
+  and Perch, and opens the review app. The app also runs in a Docker container built on Debian
+  (the `python:3.11-slim` image).
 
 ## Getting started
 
-Get a copy of the project:
-
-```bash
-git clone https://github.com/brendam/bushchorus.git
-```
+Install conda and ffmpeg, then download the project, as the getting-started guide's
+[Prerequisites](docs/getting-started.md#prerequisites) section shows.
 
 Then follow the [getting-started guide](docs/getting-started.md). It takes you through, in order: creating the environment
 and downloading the frog model; adding your site and recordings; listing the recordings and

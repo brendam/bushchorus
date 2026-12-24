@@ -27,7 +27,7 @@ def site(tmp_path, monkeypatch):
     def fake_call(cmd):
         indir, out = Path(cmd[3]), Path(cmd[cmd.index("-o") + 1])
         links = sorted(indir.iterdir())
-        assert all(p.is_symlink() and p.resolve() == (audio / p.name).resolve() for p in links)
+        assert all(p.read_bytes() == (audio / p.name).read_bytes() for p in links)
         for p in links:
             (out / f"{p.stem}.BirdNET.results.csv").write_text("Start (s)\n")
         calls.append((cmd, [p.name for p in links]))
@@ -69,6 +69,40 @@ def test_each_unanalysed_wav_is_analysed_once_in_batches(site, monkeypatch):
     calls.clear()
     assert step02.run_deployment(DEP, "birds", 0.5, 4) == 0
     assert calls == []
+
+
+@pytest.mark.parametrize("hard_links", [True, False])
+def test_wavs_reach_the_analyser_where_symbolic_links_are_refused(site, monkeypatch, hard_links):
+    audio, raw, calls = site
+    (audio / "20240101_000000.WAV").write_bytes(b"sound")
+
+    def refuse(*a, **k):
+        raise OSError(1314, "A required privilege is not held by the client")
+    monkeypatch.setattr(Path, "symlink_to", refuse)
+    if not hard_links:
+        monkeypatch.setattr(Path, "hardlink_to", refuse)
+    assert step02.run_deployment(DEP, "birds", 0.5, 4) == 0
+    assert [b for _cmd, b in calls] == [["20240101_000000.WAV"]]
+    assert (audio / "20240101_000000.WAV").read_bytes() == b"sound"
+
+
+def test_copied_batches_close_at_the_byte_limit_and_linked_ones_do_not(site, monkeypatch):
+    audio, raw, calls = site
+    names = [f"20240101_0{h}0000.WAV" for h in range(5)]
+    for n in names:
+        (audio / n).write_bytes(b"x" * 100)
+    monkeypatch.setattr(step02, "COPY_LIMIT", 200)
+    assert step02.run_deployment(DEP, "birds", 0.5, 4) == 0
+    assert [len(b) for _cmd, b in calls] == [5]
+
+    def refuse(*a, **k):
+        raise OSError(1314, "A required privilege is not held by the client")
+    monkeypatch.setattr(Path, "symlink_to", refuse)
+    monkeypatch.setattr(Path, "hardlink_to", refuse)
+    calls.clear()
+    assert step02.run_deployment(DEP, "birdnet3", 0.5, 4) == 0
+    assert [len(b) for _cmd, b in calls] == [2, 2, 1]
+    assert [n for _cmd, b in calls for n in b] == names
 
 
 def test_files_of_keeps_only_the_wavs_the_other_profile_analysed(site):

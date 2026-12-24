@@ -85,7 +85,7 @@ def append_audition_rows(log_path: Path, rows: list[dict]) -> None:
     log_path = Path(log_path)
     log_path.parent.mkdir(parents=True, exist_ok=True)
     new = not log_path.exists() or log_path.stat().st_size == 0
-    with log_path.open("a", newline="") as fh:
+    with log_path.open("a", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=AUDITION_FIELDS)
         if new:
             w.writeheader()
@@ -230,6 +230,6 @@ def load_species_class(path: Path) -> dict[str, str]:
     or {} when the file is missing."""
     if not path.exists():
         return {}
-    with path.open(newline="") as fh:
+    with path.open(newline="", encoding="utf-8") as fh:
         return {(r.get("scientific_name") or "").strip(): (r.get("class") or "").strip()
                 for r in csv.DictReader(fh)}

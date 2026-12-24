@@ -31,7 +31,7 @@ BIRDNET_DIR = WEBAPP_DIR.parent                 # bushchorus  (= build context r
 if str(BIRDNET_DIR) not in sys.path:
     sys.path.insert(0, str(BIRDNET_DIR))
 import config  # noqa: E402  (the pipeline's config.py, for the local/ root)
-from webapp.version import git_version  # noqa: E402
+from webapp.version import archive_version, git_version  # noqa: E402
 
 # This installation's own files come from here (BUSHCHORUS_LOCAL_DIR) and are stored under
 # local/ in the archive, where the image's root is.
@@ -87,7 +87,8 @@ def source_date_epoch() -> int:
     try:
         out = subprocess.run(
             ["git", "log", "-1", "--format=%ct"],
-            cwd=BIRDNET_DIR, capture_output=True, text=True, timeout=3, check=True,
+            cwd=BIRDNET_DIR, capture_output=True, text=True, encoding="utf-8", timeout=3,
+            check=True,
         ).stdout.strip()
         return int(out)
     except (OSError, ValueError, subprocess.SubprocessError):
@@ -137,7 +138,7 @@ def build_tarball(dest: Path) -> None:
                    *(str(src.relative_to(BIRDNET_DIR)) for src, _ in optional
                      if src.is_relative_to(BIRDNET_DIR)),
                    "webapp", ":!webapp/tests", ":!webapp/deploy"]
-    version = git_version(cwd=BIRDNET_DIR, paths=dirty_paths) or "unknown"
+    version = archive_version() or git_version(cwd=BIRDNET_DIR, paths=dirty_paths) or "unknown"
 
     # gzip's filename and mtime header fields stay empty so the archive is reproducible.
     when = source_date_epoch()

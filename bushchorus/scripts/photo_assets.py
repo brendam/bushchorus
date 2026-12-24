@@ -16,7 +16,7 @@ def write_photo_manifest(csv_path, fresh: list[dict]) -> int:
     csv_path = Path(csv_path)
     rows: dict[str, dict] = {}
     if csv_path.exists():
-        with csv_path.open(newline="") as f:
+        with csv_path.open(newline="", encoding="utf-8") as f:
             for row in csv.DictReader(f):
                 rows[row.get("scientific_name", "")] = row
     for m in fresh:                                  # This run's row replaces the stored one.
@@ -27,7 +27,7 @@ def write_photo_manifest(csv_path, fresh: list[dict]) -> int:
     if not ordered:
         return 0
     csv_path.parent.mkdir(parents=True, exist_ok=True)
-    with csv_path.open("w", newline="") as f:
+    with csv_path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=PHOTO_CSV_FIELDS, restval="",
                            extrasaction="ignore")
         w.writeheader()

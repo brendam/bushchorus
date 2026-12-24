@@ -103,7 +103,7 @@ def iter_detections(profile: str, min_conf: float | None = None):
         # The raw CSVs' lat and lon columns are the registry values at inference time and are
         # ignored.
         dep_lat, dep_lon = coords[dep["id"]]
-        rows = list(csv.DictReader(cp.open(newline="")))
+        rows = list(csv.DictReader(cp.open(newline="", encoding="utf-8")))
         if min_conf is not None:
             rows = [r for r in rows if float(r["Confidence"]) >= min_conf]
         # Species the site excludes (config.site_exclusions) are dropped here. The raw CSVs

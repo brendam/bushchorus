@@ -74,7 +74,7 @@ def load_aliases(path: Path | None) -> dict[str, str]:
     `#` starting a comment. A missing file gives {}."""
     out: dict[str, str] = {}
     if path and Path(path).exists():
-        for line in Path(path).read_text().splitlines():
+        for line in Path(path).read_text(encoding="utf-8").splitlines():
             line = line.split("#", 1)[0].rstrip()
             if "\t" in line:
                 a, b = line.split("\t", 1)
@@ -132,7 +132,7 @@ def build_lists(locations, enabled, *, radius, min_count, sf_thresh,
 # ---------------------------------------------------------------------------
 def _write_list(path: Path, names, header: list[str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(["# " + h for h in header] + sorted(names)) + "\n")
+    path.write_text("\n".join(["# " + h for h in header] + sorted(names)) + "\n", encoding="utf-8")
 
 
 def _write_unmatched(path: Path, unmatched: dict[str, list[str]]) -> None:
@@ -145,7 +145,7 @@ def _write_unmatched(path: Path, unmatched: dict[str, list[str]]) -> None:
         lines.append(f"\n## {label} ({len(names)})")
         lines += sorted(names)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(lines) + "\n")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def intersect_and_write(names, prov, perch_classes, out_dir, *, meta, write=True):
@@ -187,7 +187,7 @@ def load_profile(name: str) -> dict:
     path = config.profile_path(name)
     if not path.exists():
         raise SystemExit(f"profile not found: {path}")
-    return tomllib.loads(path.read_text())
+    return tomllib.loads(path.read_text(encoding="utf-8"))
 
 
 def _arg_or(value, default):
@@ -270,7 +270,8 @@ def main(argv=None):
     cache = config.MODELS / "perch" / "perch_classes.txt"
     if args.dry_run:
         if cache.exists():
-            perch = {ln.strip() for ln in cache.read_text().splitlines() if ln.strip()}
+            perch = {ln.strip() for ln in cache.read_text(encoding="utf-8").splitlines()
+                     if ln.strip()}
             allow, unm = intersect_and_write(names, prov, perch, out_dir,
                                              meta={}, write=False)
             print(f"DRY-RUN ∩ Perch (cached): {len(allow)} species  "
@@ -282,7 +283,7 @@ def main(argv=None):
     perch = set(perch_infer.load_model().classes)
     out_dir.mkdir(parents=True, exist_ok=True)
     # --dry-run reads this file in place of loading the model.
-    cache.write_text("\n".join(sorted(perch)) + "\n")
+    cache.write_text("\n".join(sorted(perch)) + "\n", encoding="utf-8")
     meta = dict(profile=profile_name, enabled=enabled, radius=radius,
                 min_count=min_count, sf_thresh=sf_thresh)
     allow, unm = intersect_and_write(names, prov, perch, out_dir, meta=meta)

@@ -46,7 +46,8 @@ def _dir_stats(d: Path) -> tuple[int, int, int]:
                 st = p.stat()
                 n += 1
                 logical += st.st_size
-                on_disk += st.st_blocks * _BLOCK
+                blocks = getattr(st, "st_blocks", None)
+                on_disk += st.st_size if blocks is None else blocks * _BLOCK
     except OSError:
         return 0, 0, 0
     return n, logical, on_disk

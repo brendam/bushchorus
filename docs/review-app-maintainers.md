@@ -61,7 +61,7 @@ is in the [review app operating guide](review-app-operating.md).
 | `clips_cache.py` | on-demand ffmpeg clip cutting into a disk cache, names built with `references.safe()`, path-traversal guarded |
 | `storage.py` | where each deployment's recordings are, for the Storage page and the sign-off feed; it lists and never deletes |
 | `settings.py` | configuration, layered over `bushchorus/config.py` |
-| `version.py` | the build version shown on the index page, read from the `_version.txt` the bundle script writes |
+| `version.py` | the build version shown on the index page, read from the `_version.txt` the bundle script writes, the `archive_version.txt` GitHub fills in for a ZIP, or git |
 
 The deploy folder's `deploy.py`, `make_bundle.py` and `walk_site.py` are in the
 [review app NAS guide](review-app-synology-nas-deploy.md). `tests/_helpers.py` holds the
@@ -189,8 +189,8 @@ until the cache is under `BUSHCHORUS_CLIP_CACHE_MB` (the review app installation
 ## Reading verdicts outside the app
 
 The app has no export: query a backup copy (the review app operating guide's
-[Back up the verdict database](review-app-operating.md#back-up-the-verdict-database) section says how one is made). This counts
-verdicts by detector and species:
+[Back up the verdict database](review-app-operating.md#back-up-the-verdict-database) section says how one is made). This counts verdicts by detector
+and species, with the `sqlite3` command, which Windows does not come with:
 
 ```sh
 sqlite3 reviews-<timestamp>.sqlite "SELECT profile, scientific_name, verdict, COUNT(*) FROM review WHERE verdict != 'not-reviewed' GROUP BY 1, 2, 3;"

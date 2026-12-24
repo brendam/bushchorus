@@ -56,7 +56,7 @@ def load_allowlist(path: Path | None) -> set[str] | None:
     if not path or not Path(path).exists():
         return None
     names: set[str] = set()
-    with Path(path).open() as f:
+    with Path(path).open(encoding="utf-8") as f:
         for line in f:
             line = line.split("#", 1)[0].strip()
             if line:
@@ -125,7 +125,7 @@ def _write_csv(dest: Path, df, common_names: dict[str, str], min_conf: float,
     The rows go to a `.part` file renamed to *dest* once complete."""
     n = 0
     part = dest.with_name(dest.name + ".part")
-    with part.open("w", newline="") as fh:
+    with part.open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(CSV_HEADER)
         if df is not None and len(df):

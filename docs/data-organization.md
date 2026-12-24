@@ -141,7 +141,7 @@ reads the file, and the review app, with an error.
 |-----|--------------|---------|
 | `site` | The site's name, the first part of the deployment id. | required |
 | `location` | The location's name, the second part of the deployment id. | required |
-| `path` | The folder that holds the recordings, relative to `data/`, when it is not `<site>/<location>`. | `<site>/<location>` |
+| `path` | The folder that holds the recordings, relative to `data/`, when it is not `<site>/<location>`. Write it with `/` on Windows too. | `<site>/<location>` |
 | `source` | What made the recordings: `audiomoth`, `wildlife-camera` or `ad-hoc`. See the [multi-source audio guide](multi-source-audio.md). | `audiomoth` |
 | `tz` | An IANA timezone name, such as `Australia/Melbourne`. Needed only when the zone looked up from the position is not the one you want. | none |
 | `skip` | `true` leaves the deployment out of the detector runs. The inventory still lists it. | `false` |

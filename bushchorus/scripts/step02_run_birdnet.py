@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import logging
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -36,6 +37,7 @@ import runlog
 
 PY = sys.executable  # BirdNET-Analyzer runs under this interpreter
 BATCH_SIZE = 500
+COPY_LIMIT = 2 * 10**9  # bytes
 log = logging.getLogger(__name__)
 
 
@@ -106,6 +108,18 @@ def analyze_command(indir: Path, out: Path, prof: dict, min_conf: float, threads
     return cmd + geo
 
 
+def link_or_copy(src: Path, dst: Path) -> int:
+    """Returns the bytes copied, 0 for a link."""
+    for link in (dst.symlink_to, dst.hardlink_to):
+        try:
+            link(src)
+            return 0
+        except OSError:
+            continue
+    shutil.copyfile(src, dst)
+    return dst.stat().st_size
+
+
 def run_deployment(dep: dict, profile: str, min_conf: float, threads: int,
                    files_of: str | None = None) -> int:
     prof = config.get_profile(profile)
@@ -145,11 +159,15 @@ def run_deployment(dep: dict, profile: str, min_conf: float, threads: int,
             log.warning("coords: NONE — BirdNET geographic range filter disabled "
                         "(set a location; see docs/audiomoth-position-setting.md)")
     log.info("min_conf=%s  threads=%s", min_conf, threads)
-    for i in range(0, len(todo), BATCH_SIZE):
-        batch = todo[i:i + BATCH_SIZE]
+    done = 0
+    while done < len(todo):
         with tempfile.TemporaryDirectory(prefix="bushchorus-batch-") as td:
-            for name in batch:
-                (Path(td) / name).symlink_to(folder / name)
+            copied = 0
+            for name in todo[done:done + BATCH_SIZE]:
+                copied += link_or_copy(folder / name, Path(td) / name)
+                done += 1
+                if copied >= COPY_LIMIT:
+                    break
             rc = subprocess.call(analyze_command(Path(td), out, prof, min_conf, threads, geo))
         if rc != 0:
             return rc

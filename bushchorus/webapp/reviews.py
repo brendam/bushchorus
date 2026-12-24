@@ -168,7 +168,7 @@ def _synonym_rekeys() -> dict[str, str]:
     path = settings.config.synonyms_path()
     out: dict[str, str] = {}
     if path.exists():
-        with open(path, newline="") as fh:
+        with open(path, newline="", encoding="utf-8") as fh:
             reader = _csv.reader(fh)
             next(reader, None)                       # header
             for row in reader:

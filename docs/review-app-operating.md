@@ -20,9 +20,9 @@ is enabled only when the mirror holds the deployment, so with no mirror set it s
 
 Each deployment's **state** is `local`, `partial` or `online-only` (a file-sync folder whose
 files are listed but not held on disk); with no local folder it is `on-nas`, `missing`, or
-`nas-unknown` when the mirror is unset or unreadable. The review progress counts every
-reviewer's verdicts against up to five clips for each species, for the first detector of the
-class.
+`nas-unknown` when the mirror is unset or unreadable. On Windows, a file on the local disk and
+an online-only one both count as `local`. The review progress counts every reviewer's verdicts
+against up to five clips for each species, for the first detector of the class.
 
 The page also has **Back up now** (see [Back up the verdict database](#back-up-the-verdict-database)), the download of the
 per-pair table (the precision estimation guide's [What to report](precision-estimation.md#what-to-report) section), and the reviewers'
@@ -50,8 +50,9 @@ are safe to keep on a network or synced share; the live database is not: on a cl
 folder or a network share it can be corrupted, so keep it on a local disk.
 
 **By hand.** Nothing in the app makes a snapshot on a schedule. The commands below make one the
-same way the button does. Do not copy `reviews.sqlite` yourself instead: a copy made with the
-Finder or `cp` can miss the latest verdicts.
+same way the button does. They are for macOS and Linux. On Windows, set the snapshot folder
+([Configuration](review-app-install.md#configuration)) and use **Back up now**. Do not copy `reviews.sqlite` yourself: a copy
+made with the Finder, File Explorer or `cp` can miss the latest verdicts.
 
 This makes one from the database of the app on your own computer, at its default place, where
 `<backup folder>` is a folder that exists.
@@ -72,12 +73,19 @@ second snapshot on one day needs another name. For a snapshot every night, give 
 whatever runs timed jobs on that computer. The [review app NAS guide](review-app-synology-nas-deploy.md#back-up-the-verdict-database) does it with the
 NAS's Task Scheduler.
 
-**Check the snapshots.** Run this on a computer that can read the snapshot folder and has the
-`sqlite3` command. It prints the number of reviews in each snapshot, in file-name order (a
-snapshot made by hand lists before the same day's on-demand ones).
+**Check the snapshots.** Run this on a computer that can read the snapshot folder. On macOS and
+Linux it needs the `sqlite3` command. It prints the number of reviews in each snapshot, in
+file-name order (a snapshot made by hand lists before the same day's on-demand ones).
 
 ```sh
 for f in "<backup folder>"/reviews-*.sqlite; do printf "%-40s " "$(basename "$f")"; sqlite3 "file:$f?mode=ro" "select count(*) from review;"; done
+```
+
+On Windows, run this in Anaconda Prompt instead. It prints nothing when `<backup folder>` is
+left in place or holds no snapshots.
+
+```bat
+python -c "import glob, sqlite3; [print(f, sqlite3.connect(f).execute('select count(*) from review').fetchone()[0]) for f in sorted(glob.glob(r'<backup folder>/reviews-*.sqlite'))]"
 ```
 
 You should see counts that rise as reviewing goes on. A snapshot that will not open, or a large
@@ -110,8 +118,8 @@ For the app on your own computer, run the same command without `docker exec bush
 the `bushchorus/` folder with the `bushchorus_env` environment active, and name the folder with
 `--dir "<backup folder>"`.
 
-**Keep a copy elsewhere.** A snapshot is safe to copy with `cp`; put a recent one somewhere
-that is itself backed up. The newest snapshot holds every review.
+**Keep a copy elsewhere.** A snapshot is safe to copy; put a recent one somewhere that is
+itself backed up. The newest snapshot holds every review.
 
 **The app has no export.** To look at verdicts outside the app, query a snapshot, as the review
 app maintainers' guide's [Store tables](review-app-maintainers.md#store-tables) section shows.
@@ -164,7 +172,14 @@ container, in the folder that holds `docker-compose.yml`.
 To review on your own computer against the verdicts of an app that runs elsewhere, copy its
 newest snapshot over the local verdict database. These commands assume it is at
 `~/.bushchorus/reviews.sqlite`, the default; use your own folder if you set
-`BUSHCHORUS_REVIEW_DIR`. Stop the local app first.
+`BUSHCHORUS_REVIEW_DIR`. Stop the local app first, with Ctrl+C in the window it runs in.
+
+On Windows, do this in File Explorer. The default folder is
+`C:\Users\<your name>\.bushchorus`. Delete `reviews.sqlite`, `reviews.sqlite-wal` and
+`reviews.sqlite-shm` from it, those that are there. Then copy the snapshot with
+the latest date in its name into it and rename the copy `reviews.sqlite`.
+
+On macOS or Linux, use these commands.
 
 1. Remove the local database and its write-ahead files.
 
@@ -186,7 +201,8 @@ copying a database from your own computer over it replaces that record.
 
 The index page footer and `/healthz` show the build version, `<version> <date>`. Take the
 first part as `<deployed>`. A tag form such as `v0.1.0-3-gabc1234` is a git revision too. Run
-from `bushchorus/`, this lists the commits made to that folder since the live build.
+from `bushchorus/` in a git clone, this lists the commits made to that folder since the live
+build.
 
 ```sh
 git log <deployed>..HEAD --oneline -- .

@@ -8,7 +8,8 @@ on:
     paths:
       - docs/getting-started.md
       - bushchorus/config.py
-      - bushchorus/scripts/step02_run_birdnet.py
+      - bushchorus/scripts/**
+      - bushchorus/webapp/**
       - .github/workflows/install.yml
   workflow_dispatch:
 
@@ -17,15 +18,26 @@ permissions:
 
 jobs:
   getting-started:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
-      - name: Install ffmpeg
+      - name: Install ffmpeg on Linux
+        if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - name: Install ffmpeg on Windows
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
       - name: Run the getting-started guide's install line
         run: |
           line=$(grep -m1 '^pip install birdnet-analyzer' docs/getting-started.md)
@@ -54,3 +66,72 @@ jobs:
             done
             find local/results/"$profile"/raw -name '20260101_060000*.results.csv' | grep .
           done
+      - name: List the recordings and run the whole pipeline on a made-up detection
+        working-directory: bushchorus
+        run: |
+          export BUSHCHORUS_REVIEW_DIR="$RUNNER_TEMP/review"
+          sed '/^source = /d' deployments.example.toml > local/deployments.local.toml
+          python scripts/step01_inventory.py
+          echo '0.0,3.0,Gymnorhina tibicen,Australian Magpie,0.9,20260101_060000.WAV,-36.76,144.28,1' >> \
+            local/results/birds/raw/example-site/example-location/20260101_060000.BirdNET.results.csv
+          python scripts/run_all.py --profiles birds --no-resources
+          test -s local/results/birds/detections.sqlite
+          rm local/reports/birds/species_summary.csv
+          python scripts/run_all.py --profiles birds --no-resources > "$RUNNER_TEMP/run_all.log"
+          grep 'no species_summary.csv' "$RUNNER_TEMP/run_all.log"
+      - name: Run the getting-started guide's review app install line
+        run: |
+          line=$(grep -m1 '^pip install fastapi' docs/getting-started.md)
+          echo "$line"
+          bash -c "$line"
+      - name: Save a verdict in the review app and open its pages
+        working-directory: bushchorus
+        run: |
+          export BUSHCHORUS_REVIEW_DIR="$RUNNER_TEMP/review"
+          python -m uvicorn webapp.app:app --port 8000 > "$RUNNER_TEMP/app.log" 2>&1 &
+          app=$!
+          trap 'kill $app; cat "$RUNNER_TEMP/app.log"' EXIT
+          url=http://127.0.0.1:8000
+          curl -sSf --retry 30 --retry-delay 1 --retry-all-errors "$url/healthz"
+          curl -sSfG -o "$RUNNER_TEMP/clip.wav" "$url/audio/clip" -d profile=birds \
+            -d common_name=Australian%20Magpie -d scientific_name=Gymnorhina%20tibicen \
+            -d deployment_id=example-site/example-location -d file=20260101_060000.WAV \
+            -d start_s=0 -d end_s=3
+          test -s "$RUNNER_TEMP/clip.wav"
+          curl -sSf -H 'Content-Type: application/json' "$url/api/verdict" -d '{"profile": "birds",
+            "common_name": "Australian Magpie", "scientific_name": "Gymnorhina tibicen",
+            "deployment_id": "example-site/example-location", "file": "20260101_060000.WAV",
+            "start_s": 0.0, "end_s": 3.0, "verdict": "accept", "confidence": 0.9, "note": ""}'
+          for page in '/?cls=bird&scope=all' '/species/Gymnorhina%20tibicen?cls=bird&scope=all' \
+                      /deployments /how-to-review /about /api/precision.csv; do
+            curl -sSfL -o /dev/null -w "%{http_code} $page\n" "$url$page"
+          done
+          curl -sSfL "$url/species/Gymnorhina%20tibicen?cls=bird&scope=all" | grep -q 'estimate is finished'
+      - name: Install the CPU build of PyTorch on Linux, where the default build fills the disk
+        if: runner.os == 'Linux'
+        run: pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
+      - name: Run the getting-started guide's Perch install line
+        run: |
+          line=$(grep -m1 'pip install opensoundscape' docs/getting-started.md | sed 's/^ *//')
+          echo "$line"
+          bash -c "$line"
+      - name: Build a Perch species list, analyse the recording with Perch and sort its species
+        working-directory: bushchorus
+        run: |
+          export BUSHCHORUS_REVIEW_DIR="$RUNNER_TEMP/review"
+          mkdir -p local/profiles
+          cp profiles/example-site.toml local/profiles/
+          tries=1
+          until python scripts/perch_build_allowlist.py --site-profile example-site; do
+            [ "$tries" -lt 3 ] || exit 1
+            echo "::warning::The Perch species list was not built; trying again in 60 seconds"
+            sleep 60
+            tries=$((tries + 1))
+          done
+          test -s local/models/perch/allowlist.txt
+          BUSHCHORUS_PERCH_MIN_CONF=0.0001 BUSHCHORUS_PERCH_STORE_MIN_CONF=0.0001 \
+            python scripts/run_all.py --profiles perch --no-resources
+          test -s local/results/perch/detections.sqlite
+          test -s local/reports/perch/species_summary.csv
+          python scripts/build_species_class.py --site-profile example-site
+          test -s local/models/perch/species_class.csv

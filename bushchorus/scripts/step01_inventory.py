@@ -35,7 +35,7 @@ def read_config_txt(folder: Path) -> dict:
     p = folder / "CONFIG.TXT"
     if not p.exists():
         return cfg
-    for line in p.read_text(errors="ignore").splitlines():
+    for line in p.read_text(errors="ignore", encoding="utf-8").splitlines():
         if ":" in line:
             k, _, v = line.partition(":")
             cfg[k.strip()] = v.strip()
@@ -122,7 +122,7 @@ def main():
 
     config.REPORTS.mkdir(parents=True, exist_ok=True)
     out = config.REPORTS / "inventory.csv"
-    with out.open("w", newline="") as f:
+    with out.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=INVENTORY_COLUMNS)
         w.writeheader()
         w.writerows(rows)

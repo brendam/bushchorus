@@ -13,7 +13,7 @@ in the [detectors guide](detectors.md) and the project in the [overview](overvie
 
 The steps, in order:
 
-- [Prerequisites](#prerequisites): conda and ffmpeg.
+- [Prerequisites](#prerequisites): installing conda and ffmpeg, and downloading the project.
 - [1. Environment](#1-environment): the conda environment and the pipeline's packages.
 - [2. Get the frog model (VicFrogNET)](#2-get-the-frog-model-vicfrognet): a download from Zenodo.
 - [3. Add your site and recordings](#3-add-your-site-and-recordings): the local settings file and the recordings folder.
@@ -28,9 +28,53 @@ needs none of them.
 
 ## Prerequisites
 
-- **conda**. The project runs on a Python that conda installs (step 1).
-- **ffmpeg** on `PATH` (the review app cuts clips with it; the audio check reads with
-  `ffprobe`). Install it from the [ffmpeg download page](https://ffmpeg.org/download.html).
+Bush Chorus needs two other programs:
+
+- **conda** installs the Python that the project runs on (step 1).
+- **ffmpeg** cuts the clips in the review app. Its `ffprobe` reads the recordings for the audio
+  check. Both must be on `PATH`.
+
+### Windows
+
+Open PowerShell from the Start menu and give these two commands.
+
+This installs conda, as Miniconda, its small version:
+
+```powershell
+winget install -e --id Anaconda.Miniconda3
+```
+
+This installs ffmpeg:
+
+```powershell
+winget install -e --id Gyan.FFmpeg
+```
+
+Then open **Anaconda Prompt** from the Start menu. Type the commands in these guides there,
+apart from those marked for macOS and Linux. PowerShell and Command Prompt do not find conda.
+
+### macOS and Linux
+
+- Install conda from [Anaconda's installation page](https://www.anaconda.com/docs/getting-started/installation). Choose Miniconda there, the small version.
+- Install ffmpeg from the [ffmpeg download page](https://ffmpeg.org/download.html).
+
+### Download the project
+
+1. Download the [project's ZIP file](https://github.com/brendam/bushchorus/archive/refs/heads/main.zip) from GitHub.
+2. Unzip it into your home folder. On Windows, right-click it, choose **Extract All** and
+   change the folder to `C:\Users\<your name>`.
+3. Change to the folder it makes, `bushchorus-main`. A new terminal or Anaconda Prompt starts
+   in your home folder.
+
+   ```bash
+   cd bushchorus-main
+   ```
+
+The code is in a `bushchorus` folder inside it. Each later `cd bushchorus` in this guide goes
+there. Skip it when the window is already in that folder.
+
+If you use git, you can clone `https://github.com/brendam/bushchorus.git` instead. The folder is
+then named `bushchorus`.
 
 ## 1. Environment
 
@@ -40,8 +84,11 @@ on. Full details and package versions in the [environment guide](environment.md)
 This creates the environment:
 
 ```bash
-conda create -y -n bushchorus_env python=3.11
+conda create -y -n bushchorus_env --override-channels -c conda-forge python=3.11
 ```
+
+The command takes Python from conda-forge. Without `--override-channels -c conda-forge`, a new
+Miniconda stops until you accept the terms of Anaconda's own channels.
 
 This activates it:
 
@@ -71,8 +118,8 @@ The bird model needs no setup. The first run downloads it (about 125 MB) and lat
 it. The frog detector runs on the same model. If the download is interrupted, the run reports
 that the analysis failed: give the same command again.
 
-Frogs also need the VicFrogNET classifier, which is not in git (the weights are large).
-Download it once from Zenodo and unzip it into `bushchorus/models/vicfrognet/`:
+Frogs also need the VicFrogNET classifier, which is not part of the download (the weights are
+large). Download it once from Zenodo and unzip it into `bushchorus/models/vicfrognet/`:
 
 - Record: the [VicFrogNET Zenodo record](https://doi.org/10.5281/zenodo.17773400) (CC-BY-4.0)
 - File: the [model zip](https://zenodo.org/records/17773400/files/VicFrogNET.zip?download=1), `VicFrogNET.zip` (30 MB). It unzips to a `VicFrogNET/` folder holding
@@ -95,7 +142,7 @@ calls guide's [Frogs](reference-calls.md#frogs-step07_vicfrognet_reference_clips
 
 ## 3. Add your site and recordings
 
-The pipeline processes the deployments listed in a local settings file. A fresh clone has only
+The pipeline processes the deployments listed in a local settings file. A new copy has only
 an example entry, so add your own before the first run.
 
 1. Copy `bushchorus/deployments.example.toml` to `bushchorus/local/deployments.local.toml` and
@@ -275,7 +322,7 @@ cd bushchorus
 1. Install its packages into the same environment.
 
    ```bash
-   pip install opensoundscape bioacoustics-model-zoo tensorflow-hub
+   pip install opensoundscape "bioacoustics-model-zoo[perch]" tensorflow-hub
    ```
 
    The model itself, about 400 MB, downloads the first time a Perch command needs it, which
@@ -284,8 +331,8 @@ cd bushchorus
 2. Write the site profile if you have not already (step 3, item 5).
 3. Build the species list that limits Perch. Without one, Perch reports species from all over
    the world. The build searches online records of what has been found near the site profile's
-   position. `<site>` is the site's name, as in `local/profiles/<site>.toml`; left in place,
-   the script stops with `profile not found` and the path it looked for.
+   position. `<site>` is the site's name, as in `local/profiles/<site>.toml`. Type it without
+   the angle brackets: with them left in, the command does not run.
 
    ```bash
    python scripts/perch_build_allowlist.py --site-profile <site>

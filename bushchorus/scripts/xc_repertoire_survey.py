@@ -65,7 +65,7 @@ def fetch_raw(scientific_name: str, api_key: str, cache: Path, refresh: bool,
     cache.parent.mkdir(parents=True, exist_ok=True)
     if cache.exists() and not refresh:
         try:
-            return json.loads(cache.read_text())
+            return json.loads(cache.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             pass                                  # an unreadable cache is fetched again
     # Xeno-canto indexes some species under an older name than the Perch label. Queried by
@@ -107,7 +107,7 @@ def fetch_raw(scientific_name: str, api_key: str, cache: Path, refresh: bool,
         if len(recs) >= MIN_COUNTRY_RECORDINGS:
             break
     tmp = cache.with_suffix(".json.part")
-    tmp.write_text(json.dumps(payload))
+    tmp.write_text(json.dumps(payload), encoding="utf-8")
     tmp.replace(cache)
     return payload
 
@@ -173,7 +173,7 @@ def main() -> None:
     src = config.reports_dir(args.profile) / "reference_sources.csv"
     if not src.exists():
         sys.exit(f"no species list at {src} — run step06_reference_calls.py first")
-    with src.open(newline="") as fh:
+    with src.open(newline="", encoding="utf-8") as fh:
         species = {r["scientific_name"]: r.get("common_name", "")
                    for r in csv.DictReader(fh) if r.get("scientific_name")}
     if args.species:
@@ -195,7 +195,7 @@ def main() -> None:
               f"cats={row['n_categories']} H={row['entropy_bits']}")
 
     out = config.reports_dir(args.profile) / "xc_repertoire.csv"
-    with out.open("w", newline="") as fh:
+    with out.open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=FIELDS, extrasaction="ignore")
         w.writeheader()
         w.writerows(sorted(rows, key=lambda r: -float(r["entropy_bits"])))

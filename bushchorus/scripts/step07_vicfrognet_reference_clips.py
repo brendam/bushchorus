@@ -74,7 +74,7 @@ def target_species(all_species: bool) -> list[tuple[str, str]]:
         hits = sorted((config.MODELS / "vicfrognet").glob("**/*_Labels.txt"))
         if not hits:
             sys.exit(f"No VicFrogNET labels file under {config.MODELS / 'vicfrognet'}.")
-        labels = hits[0].read_text().splitlines()
+        labels = hits[0].read_text(encoding="utf-8").splitlines()
         out = []
         for ln in labels:
             sci, com = split_label(ln)

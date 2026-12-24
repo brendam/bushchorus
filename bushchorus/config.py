@@ -234,7 +234,7 @@ def site_exclusions(site: str) -> set[str]:
     path = profile_path(site)
     if not path.exists():
         return set()
-    data = tomllib.loads(path.read_text())
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
     return set(data.get("exclude", {}).get("species", []))
 
 
@@ -284,7 +284,7 @@ def _registry_file() -> Path:
 
 def _read_registry(path: Path) -> tuple[dict, list[dict]]:
     """The `[towns]` table and the `[[deployment]]` entries of a registry file."""
-    data = tomllib.loads(path.read_text())
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
     towns = {site: (lat, lon) for site, (lat, lon) in data.get("towns", {}).items()}
     return towns, data.get("deployment", [])
 

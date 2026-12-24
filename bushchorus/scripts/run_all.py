@@ -76,7 +76,7 @@ def free_disk_preflight(url: str, exclude: set[str] | None = None) -> None:
 def run_command(cmd: list[str]) -> int:
     """Run *cmd* and pass its output to sys.stdout as it arrives, stderr included, so the
     run log holds it. Returns the exit status."""
-    env = {**os.environ, "PYTHONUNBUFFERED": "1"}
+    env = {**os.environ, "PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1"}
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           bufsize=0, env=env) as proc:
         assert proc.stdout is not None

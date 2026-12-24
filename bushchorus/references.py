@@ -85,7 +85,7 @@ def write_clip_credits(folder: Path, rows: list[dict]) -> int:
     order. Returns the number written."""
     on_disk = {p.name for p in reference_audio(folder)}
     kept = [r for r in rows if r.get("file") in on_disk]
-    with (folder / "_REFERENCE_credits.csv").open("w", newline="") as cf:
+    with (folder / "_REFERENCE_credits.csv").open("w", newline="", encoding="utf-8") as cf:
         w = csv.DictWriter(cf, fieldnames=CLIP_CREDIT_FIELDS, extrasaction="ignore")
         w.writeheader()
         w.writerows(kept)
@@ -115,7 +115,7 @@ def write_sidecar(folder: Path, row: dict) -> None:
     ]
     if row.get("n_clips"):
         lines.append(f"Clips: {row['n_clips']}")
-    (folder / "_REFERENCE_source.txt").write_text("\n".join(lines) + "\n")
+    (folder / "_REFERENCE_source.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def parse_sidecar(folder: Path) -> dict | None:
@@ -125,7 +125,7 @@ def parse_sidecar(folder: Path) -> dict | None:
     audio = reference_audio(folder)
     if not side.exists() or not audio:
         return None
-    text = side.read_text()
+    text = side.read_text(encoding="utf-8")
 
     def line(label: str) -> str:
         m = re.search(rf"^{label}:[ \t]*(.*)$", text, re.M)
@@ -153,7 +153,7 @@ def write_manifest(csv_path: Path, fresh: list[dict], skipped: set[str],
     CSV is rebuilt from its sidecar. Returns the row count written."""
     rows: dict[str, dict] = {}
     if csv_path.exists():
-        with csv_path.open(newline="") as f:
+        with csv_path.open(newline="", encoding="utf-8") as f:
             for row in csv.DictReader(f):
                 rows[row.get("scientific_name", "")] = row
     for sci in skipped:
@@ -170,7 +170,7 @@ def write_manifest(csv_path: Path, fresh: list[dict], skipped: set[str],
     if not ordered:
         return 0
     csv_path.parent.mkdir(parents=True, exist_ok=True)
-    with csv_path.open("w", newline="") as f:
+    with csv_path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=CSV_FIELDS, restval="",
                            extrasaction="ignore")
         w.writeheader()

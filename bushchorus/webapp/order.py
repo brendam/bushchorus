@@ -195,10 +195,10 @@ def split_periods(dates: Iterable[date], gap_days: int) -> list[tuple[date, date
 def period_label(start: date, end: date) -> str:
     """A period as display text, the year shown once when both ends share it."""
     if start == end:
-        return start.strftime("%-d %b %Y")
+        return f"{start.day} {start:%b %Y}"
     if start.year != end.year:
-        return f"{start.strftime('%-d %b %Y')}–{end.strftime('%-d %b %Y')}"
-    return f"{start.strftime('%-d %b')}–{end.strftime('%-d %b %Y')}"
+        return f"{start.day} {start:%b %Y}–{end.day} {end:%b %Y}"
+    return f"{start.day} {start:%b}–{end.day} {end:%b %Y}"
 
 
 def _parse_date(s: str) -> date | None:

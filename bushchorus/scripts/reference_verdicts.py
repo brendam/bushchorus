@@ -32,7 +32,7 @@ def load_verdicts(path: Path) -> list[dict]:
     verdict by changing it and keeping the row, so the reason and date stay."""
     if not path.exists():
         return []
-    with path.open(newline="") as fh:
+    with path.open(newline="", encoding="utf-8") as fh:
         return list(csv.DictReader(fh))
 
 
@@ -88,7 +88,7 @@ def _clip_row(clips_root, scientific_name: str, source: str,
         path = folder / "_REFERENCE_credits.csv"
         if not path.exists():
             continue
-        with path.open(newline="") as fh:
+        with path.open(newline="", encoding="utf-8") as fh:
             for row in csv.DictReader(fh):
                 if marker in (row.get("file") or ""):
                     return folder, row

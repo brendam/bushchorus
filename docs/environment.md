@@ -71,7 +71,9 @@ The versions the project was tested with, which a fresh install may be newer tha
 | `torch` | 2.12.1 |
 
 `opensoundscape` 0.13.2 and `bioacoustics-model-zoo` 0.13.4 have also run the getting started
-steps, on a small set of recordings.
+steps, on a small set of recordings. `opensoundscape` 0.13.5 and
+`bioacoustics-model-zoo` 0.14.2 have run the Perch steps on Windows and Linux, on one short
+recording.
 
 Two lock files in `bushchorus/` list every package of the tested environment with its version:
 `requirements.lock.txt` for pip and `environment.bushchorus_env.yml` for conda. Both hold all
@@ -134,7 +136,7 @@ table.
 | `BUSHCHORUS_REVIEW_URL` | `http://localhost:8000` | `http://my-server:8000` | the running review app that `run_all.py` asks for its report of recordings that can come off the local disk |
 | `BUSHCHORUS_NAS_DEPLOY` | unset | `/path/to/share/deploy` | the folder the review app is deployed from; `step11_reconcile_reviews.py` reads the newest backup of the reviews from its `backups/` folder, and `webapp/deploy/make_bundle.py` copies the build archive there unless run with `--no-ship` |
 | `TFHUB_CACHE_DIR` | a per-user folder | `/path/to/models` | where `bioacoustics-model-zoo` 0.12 keeps the Perch model (see [Model download](#model-download)) |
-| `KAGGLEHUB_CACHE` | `~/.cache/kagglehub` | `/path/to/models` | where `bioacoustics-model-zoo` 0.13 keeps the Perch model (see [Model download](#model-download)) |
+| `KAGGLEHUB_CACHE` | `~/.cache/kagglehub` | `/path/to/models` | where `bioacoustics-model-zoo` 0.13 and later keeps the Perch model (see [Model download](#model-download)) |
 
 `config.py` reads the first eleven variables, and the scripts that use them read the other
 five. What the search settings do is explained in the [reference calls guide](reference-calls.md).
@@ -145,10 +147,17 @@ is a reference list of every variable but the two model-folder ones, `TFHUB_CACH
 `KAGGLEHUB_CACHE`, with a comment on each. The review app reads its own variables the same way.
 They are listed in the review app installation guide's [Configuration](review-app-install.md#configuration) section.
 
-To set a variable for one run, put it before the command:
+To set a variable for one run on macOS or Linux, put it before the command:
 
 ```bash
-BUSHCHORUS_DATA_ROOT=<path to recordings> python scripts/step01_inventory.py
+BUSHCHORUS_DATA_ROOT="<path to recordings>" python scripts/step01_inventory.py
+```
+
+On Windows, set it in Anaconda Prompt before you give the command. It applies to every command
+in that window until you close the window:
+
+```bat
+set "BUSHCHORUS_DATA_ROOT=<path to recordings>"
 ```
 
 `<path to recordings>` is the folder that holds your `<site>/` folders. Left in place, it names
@@ -159,7 +168,7 @@ To set a variable every time the conda environment is activated, store it in the
 environment. Replace the path with your own:
 
 ```bash
-conda env config vars set BUSHCHORUS_DATA_ROOT=<path to recordings> -n bushchorus_env
+conda env config vars set BUSHCHORUS_DATA_ROOT="<path to recordings>" -n bushchorus_env
 ```
 
 The stored value applies from the next `conda activate bushchorus_env`. To remove a stored
@@ -197,8 +206,8 @@ a window, is not scored.
 The model, about 400 MB, downloads from Kaggle the first time a Perch command needs it. Where
 it is kept depends on the version of `bioacoustics-model-zoo`:
 
-- **0.13**, which a fresh install brings, downloads it through the `kagglehub` package into
-  `~/.cache/kagglehub`. Set `KAGGLEHUB_CACHE` to keep it somewhere else.
+- **0.13 and later**, which a fresh install brings, downloads it through the `kagglehub`
+  package into `~/.cache/kagglehub`. Set `KAGGLEHUB_CACHE` to keep it somewhere else.
 - **0.12**, the tested version, downloads it through the `tensorflow-hub` package into a
   per-user folder: `~/Library/Application Support/tfhub_modules` on macOS, and
   `$XDG_CACHE_HOME/tfhub_modules` (`~/.cache/tfhub_modules`) elsewhere. Set `TFHUB_CACHE_DIR`
@@ -254,7 +263,8 @@ the analysis, and skips a recording that already has a result file.
 
 Perch is far slower than the other detectors: the measured rates are in the getting-started
 guide, under [Run the pipeline](getting-started.md#4-run-the-pipeline). The launcher `scripts/run_perch_batch.sh` shortens a large run
-by analysing several deployments at once.
+by analysing several deployments at once. It is a shell script for macOS and Linux. On Windows,
+use the getting-started command, `python scripts/run_all.py --profiles perch`.
 
 1. Check that the model has been downloaded (see [Model download](#model-download)) and the
    species list built.
@@ -356,12 +366,13 @@ a second copy of the recordings.
 
 ## For contributors
 
-This part is for someone changing the code or the docs. The project keeps all four of these
-checks clean: the tests, ruff, pyright and the Markdown lint. GitHub runs the first three on
-every pull request and every push to `main`, and shows a failure on the pull request. Run the
-Markdown lint yourself before sending a change to a `.md` file. GitHub does not install the
-detectors' packages, so its pyright run leaves out `scripts/perch_infer.py` and
-`scripts/build_species_class.py`; check a change to either with pyright on your computer.
+This part is for someone changing the code or the docs. Some of its commands are for macOS and
+Linux only. The project keeps all four of these checks clean: the tests, ruff, pyright and the
+Markdown lint. GitHub runs the first three on every pull request and every push to `main`, and
+shows a failure on the pull request. Run the Markdown lint yourself before sending a change to
+a `.md` file. GitHub does not install the detectors' packages, so its pyright run leaves out
+`scripts/perch_infer.py` and `scripts/build_species_class.py`; check a change to either with
+pyright on your computer.
 
 ### Tests
 

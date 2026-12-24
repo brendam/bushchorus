@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import subprocess
+import zipfile
 from pathlib import Path
 
 import pytest
 
-from webapp.version import git_version
+from webapp import version
+from webapp.version import archive_version, git_version
 
 
 def _git(cwd: Path, *args: str) -> str:
@@ -61,3 +63,31 @@ def test_paths_limit_the_dirty_check(repo):
 
 def test_not_a_repository_is_none(tmp_path):
     assert git_version(cwd=tmp_path) is None
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("v0.2.0-3-gabc1234 2026-12-24\n", "v0.2.0-3-gabc1234 2026-12-24"),
+    ("$Format:%(describe:tags) %cs$\n", None),
+    ("%(describe:tags) 2026-12-24\n", None),
+    (None, None),
+])
+def test_archive_version(tmp_path, monkeypatch, text, expected):
+    path = tmp_path / "archive_version.txt"
+    if text is not None:
+        path.write_text(text)
+    monkeypatch.setattr(version, "_ARCHIVE_FILE", path)
+    assert archive_version() == expected
+
+
+def test_git_fills_in_the_committed_archive_file(repo):
+    """The committed text goes through a real git archive with the attribute GitHub reads."""
+    name = "archive_version.txt"
+    (repo / name).write_text((Path(version.__file__).parent / name).read_text())
+    (repo / ".gitattributes").write_text(f"{name} export-subst\n")
+    _git(repo, "add", name, ".gitattributes")
+    _git(repo, "commit", "-q", "-m", "two")
+    _git(repo, "tag", "v0.1.0")
+    _, date = _head(repo)
+    _git(repo, "archive", "-o", "a.zip", "HEAD", name)
+    with zipfile.ZipFile(repo / "a.zip") as z:
+        assert z.read(name).decode().strip() == f"v0.1.0 {date}"

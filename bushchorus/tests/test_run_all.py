@@ -1,6 +1,7 @@
 """Tests for the steps run_all.main() runs for each profile."""
 from __future__ import annotations
 
+import io
 import os
 import sys
 
@@ -142,3 +143,17 @@ def test_a_failed_analysis_is_not_reported_as_no_detections(steps, monkeypatch, 
     assert "found no detections" not in out
     assert "WARNING: the frogs analysis failed, so no results were written for it" in out
     assert "WARNING: the birds analysis failed. The results are from an earlier run" in out
+
+
+def test_symbols_a_step_prints_reach_the_log_on_a_console_without_them(steps, monkeypatch,
+                                                                       tmp_path):
+    monkeypatch.setattr(config, "classifier_file_missing", lambda prof: False)
+    monkeypatch.setattr(run_all, "run", lambda script, *a: run_all.run_command(
+        [sys.executable, "-c", "import sys; print('\u2713 utf8', sys.flags.utf8_mode)"]))
+    console = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", console)
+    assert _main(monkeypatch, "--profiles", "birds", "--no-resources") == 0
+    log, = (tmp_path / "logs").glob("run_all_*.log")
+    assert "\u2713 utf8 1" in log.read_text(encoding="utf-8")
+    console.flush()
+    assert b"? utf8 1" in console.buffer.getvalue()  # type: ignore[attr-defined]

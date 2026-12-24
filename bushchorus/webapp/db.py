@@ -28,7 +28,7 @@ def _species_class() -> dict[str, str]:
     path = config.species_class_path()
     out: dict[str, str] = {}
     if path.exists():
-        with open(path, newline="") as fh:
+        with open(path, newline="", encoding="utf-8") as fh:
             reader = csv.reader(fh)
             next(reader, None)                       # header
             for row in reader:
@@ -65,7 +65,7 @@ def _read_common_csv(path) -> dict[str, str]:
     lines."""
     out: dict[str, str] = {}
     if path.exists():
-        with open(path, newline="") as fh:
+        with open(path, newline="", encoding="utf-8") as fh:
             reader = csv.reader(fh)
             next(reader, None)                       # header
             for row in reader:
@@ -130,7 +130,7 @@ def relabels() -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     path = config.synonyms_path()
     if path.exists():
-        with open(path, newline="") as fh:
+        with open(path, newline="", encoding="utf-8") as fh:
             reader = csv.reader(fh)
             next(reader, None)                       # header
             for row in reader:

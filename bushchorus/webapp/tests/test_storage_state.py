@@ -1,6 +1,9 @@
 """storage.deployment_storage(): a deployment's local state and NAS mirror presence."""
 from __future__ import annotations
 
+from pathlib import Path
+from types import SimpleNamespace
+
 from webapp import settings, storage
 from webapp.tests._helpers import Unreadable
 
@@ -132,3 +135,14 @@ def test_no_local_tree_and_no_nas_root_is_unknown(tmp_path, monkeypatch):
 def test_a_profile_with_no_store_has_no_review_targets(tmp_path, monkeypatch):
     monkeypatch.setattr(storage.config, "db_path", lambda profile: tmp_path / "absent.sqlite")
     assert storage.deployment_targets("birds") == {}
+
+
+def test_dir_stats_counts_the_file_size_where_there_is_no_block_count(tmp_path, monkeypatch):
+    (tmp_path / "20240615_060000.WAV").write_bytes(b"x" * 1000)
+    real = Path.stat
+
+    def stat(self, **k):
+        st = real(self, **k)
+        return SimpleNamespace(st_mode=st.st_mode, st_size=st.st_size)
+    monkeypatch.setattr(Path, "stat", stat)
+    assert storage._dir_stats(tmp_path) == (1, 1000, 1000)

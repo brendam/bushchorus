@@ -249,7 +249,7 @@ def save_photo(folder: Path, scientific_name: str, common_name: str, ph: dict) -
         f"Source: {ph['source']}\n"
         f"Licence: {ph['license']}\n"
         f"Author: {ph['author']}\n"
-        f"Page: {ph.get('page_url','')}\n")
+        f"Page: {ph.get('page_url','')}\n", encoding="utf-8")
     return outp
 
 
