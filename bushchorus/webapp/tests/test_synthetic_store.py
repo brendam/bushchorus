@@ -189,6 +189,15 @@ def test_deployments_page_survives_an_unreadable_nas(client, monkeypatch):
     assert "NAS unreadable" in r.text
 
 
+def test_deployments_page_shows_a_dash_when_no_nas_is_set(client, monkeypatch):
+    monkeypatch.setattr(settings, "NAS_AUDIO_DIR", None)
+    r = client.get("/deployments")
+    assert r.status_code == 200
+    assert "NAS unreadable" not in r.text
+    assert '<span class="bad">—</span>' in r.text
+    assert "no NAS mirror — keep the local copy" in r.text
+
+
 def test_signoff_api_survives_an_unreadable_nas(client, monkeypatch):
     """A signed-off deployment's on_nas is None when NAS_AUDIO_DIR cannot be read."""
     monkeypatch.setattr(settings, "NAS_AUDIO_DIR", Unreadable("/mnt/nas"))
@@ -358,10 +367,11 @@ def test_species_all_mode_not_reviewed_filter(client):
     base = "/species/Buff-rumped%20Thornbill?cls=other&scope=all&mode=all&n=20"
     before = _clip_keys(client.get(base + "&status=not-reviewed").text)
     assert ("f1.WAV", "39.0") in before
-    reviews.set_verdict(profile="perch", deployment_id=LOC_1, file="f1.WAV",
-                        start_s=39.0, scientific_name="Acanthiza reguloides",
-                        common_name="Buff-rumped Thornbill", confidence=0.95,
-                        verdict="reject")
+    for prof in settings.class_detectors("other"):
+        reviews.set_verdict(profile=prof, deployment_id=LOC_1, file="f1.WAV",
+                            start_s=39.0, scientific_name="Acanthiza reguloides",
+                            common_name="Buff-rumped Thornbill", confidence=0.95,
+                            verdict="reject")
     after = _clip_keys(client.get(base + "&status=not-reviewed").text)
     assert ("f1.WAV", "39.0") not in after
     assert len(after) == len(before) - 1
@@ -403,7 +413,8 @@ def perch_only_client(tmp_path, monkeypatch, review_dir, neutral_deployments):
          "common_name": "European Greenfinch", "confidence": 0.999}
         for i in range(1, 4)])
     paths = {"birds": birds_path, "frogs": birds_path, "perch": perch_path}
-    monkeypatch.setattr(settings.config, "db_path", lambda p: paths[p])
+    monkeypatch.setattr(settings.config, "db_path",
+                        lambda p: paths.get(p, tmp_path / f"no-{p}.sqlite"))
     cls_csv = tmp_path / "species_class.csv"
     cls_csv.write_text("scientific_name,class\nCarduelis chloris,bird\n")  # else 'other'
     monkeypatch.setattr(settings.config, "species_class_path", lambda: cls_csv)

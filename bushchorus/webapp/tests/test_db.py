@@ -184,14 +184,13 @@ def test_grid_group_helpers(multigrid_store):
 
 def test_same_window_co_species_spans_grid_stores(multigrid_store):
     rows = db.same_window_co_species(
-        "birds", LOC_1, "f1.WAV", 39.0, 42.0,
-        exclude_scientific="Acanthiza reguloides")
+        "birds", LOC_1, "f1.WAV", 39.0, 42.0)
     tagged = {(r["source_profile"], r["scientific_name"]) for r in rows}
     # Magpie from the birds store, and the frog from the frogs store in the same 3 s window
     assert ("birds", "Gymnorhina tibicen") in tagged
     assert ("frogs", "Crinia signifera") in tagged
-    # the focal species and the 5 s Perch fox are left out
-    assert all(r["scientific_name"] != "Acanthiza reguloides" for r in rows)
+    # the clip's own species is included, and the 5 s Perch fox is left out
+    assert ("birds", "Acanthiza reguloides") in tagged
     assert all(r["scientific_name"] != "Vulpes vulpes" for r in rows)
     # each row carries display fields + its source detector's class
     frog = next(r for r in rows if r["scientific_name"] == "Crinia signifera")
@@ -204,19 +203,18 @@ def test_same_window_co_species_spans_grid_stores(multigrid_store):
 def test_per_clip_readers_accept_a_caller_connection(multigrid_store):
     """Each per-clip reader returns the same rows on a caller's connection as on its own."""
     dep, file = LOC_1, "f1.WAV"
-    sci = "Acanthiza reguloides"
     with db.connect("birds") as con:
         assert db.same_window_co_species(
-            "birds", dep, file, 39.0, 42.0, exclude_scientific=sci,
+            "birds", dep, file, 39.0, 42.0,
             cons={"birds": con}) == db.same_window_co_species(
-            "birds", dep, file, 39.0, 42.0, exclude_scientific=sci)
+            "birds", dep, file, 39.0, 42.0)
         # the readers leave the caller's connection open
         assert con.execute("SELECT 1").fetchone()[0] == 1
     # With an empty cons, each reader opens every store it reads.
     assert db.same_window_co_species(
-        "birds", dep, file, 39.0, 42.0, exclude_scientific=sci,
+        "birds", dep, file, 39.0, 42.0,
         cons={}) == db.same_window_co_species(
-        "birds", dep, file, 39.0, 42.0, exclude_scientific=sci)
+        "birds", dep, file, 39.0, 42.0)
     assert db.cross_grid_overlaps("birds", dep, file, 39.0, 42.0, cons={}) == \
            db.cross_grid_overlaps("birds", dep, file, 39.0, 42.0)
 
@@ -298,8 +296,7 @@ def test_co_species_display_name_resolves_synonyms_and_raw_labels(
         cache.cache_clear()
     try:
         rows = db.same_window_co_species(
-            "birds", LOC_1, "f1.WAV", 39.0, 42.0,
-            exclude_scientific="Acanthiza reguloides")
+            "birds", LOC_1, "f1.WAV", 39.0, 42.0)
         magpie = next(r for r in rows if r["scientific_name"] == "Cracticus tibicen")
         assert magpie["display_name"] == "Australian Magpie"
         frog = next(r for r in rows if r["scientific_name"] == "Crinia signifera")

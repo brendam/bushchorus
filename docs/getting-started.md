@@ -1,13 +1,13 @@
 # Getting started
 
-Bush Chorus finds animal calls in field recordings and lets you check them. Three detectors
-run over the recordings: BirdNET for birds, VicFrogNET for sixteen frogs of south-eastern
-Australia, and Perch 2.0 for mammals, birds and frogs (the overlapping detections on birds and
-frogs with the other detectors is visible in the bushchorus review app). Each flags the short
-clips where it thinks a species is calling. The review app plays those clips so a person
-can accept or reject each one, and the results show how often each species was heard, where
-and when. The models are described in the [detectors guide](detectors.md) and the project in
-the [overview](overview.md).
+Bush Chorus finds animal calls in field recordings and lets you check them. The first run uses
+two detectors: BirdNET 2.4 for birds and VicFrogNET for sixteen frogs of south-eastern
+Australia. Two more are optional and can be added later: Perch 2.0 for mammals, birds and
+frogs, and BirdNET 3.0 for birds, frogs, mammals and insects. Where detectors overlap, the
+review app shows what each one reported. Each detector flags the short clips where it thinks a
+species is calling. The review app plays those clips so a person can accept or reject each one,
+and the results show how often each species was heard, where and when. The models are described
+in the [detectors guide](detectors.md) and the project in the [overview](overview.md).
 
 ## Contents
 
@@ -20,10 +20,11 @@ The steps, in order:
 - [4. Run the pipeline](#4-run-the-pipeline): the first run.
 - [5. Where results go](#5-where-results-go)
 - [6. Run the review app](#6-run-the-review-app)
-- [7. Add the Perch detector](#7-add-the-perch-detector): after the first run.
+- [7. Add the Perch detector](#7-add-the-perch-detector): optional, after the first run.
+- [8. Add the BirdNET 3.0 detector](#8-add-the-birdnet-30-detector): optional, after the first run.
 
-The site profile, the frog reference calls and Perch are optional; the first run needs none of
-them.
+The site profile, the frog reference calls, Perch and BirdNET 3.0 are optional; the first run
+needs none of them.
 
 ## Prerequisites
 
@@ -51,8 +52,12 @@ conda activate bushchorus_env
 This installs the pipeline's packages:
 
 ```bash
-pip install birdnet-analyzer==2.4.0 matplotlib timezonefinder guano
+pip install birdnet-analyzer==3.0.0 birdnet==1.6.0 matplotlib timezonefinder guano
 ```
+
+Keep the version numbers in the command: BirdNET 3.0 analysis stops with a filter error on
+newer `birdnet` versions. This should be fixed in BirdNET-Analyzer 3.1.0, which is not yet
+released.
 
 The install brings in about 70 packages, TensorFlow among them. It took about four minutes on
 the development computer, most of it downloading.
@@ -62,8 +67,8 @@ guide's [Packages and versions](environment.md#packages-and-versions) section.
 
 ## 2. Get the frog model (VicFrogNET)
 
-The bird model needs no setup. The first run downloads it (224 MB) and later runs reuse it.
-The frog detector runs on the same model. If the download is interrupted, the run reports
+The bird model needs no setup. The first run downloads it (about 125 MB) and later runs reuse
+it. The frog detector runs on the same model. If the download is interrupted, the run reports
 that the analysis failed: give the same command again.
 
 Frogs also need the VicFrogNET classifier, which is not in git (the weights are large).
@@ -177,19 +182,19 @@ one. A short test set of a few files will often find no frogs.
 On a first run, before the review app is installed, the run also prints that the review app
 is unreachable and that there is no verdict database yet. Both are expected.
 
-**How long it takes.** On the computer this was developed on (Apple M5, 24 GB), BirdNET
+**How long it takes.** On the computer this was developed on (Apple M5, 24 GB), BirdNET 2.4
 analyses 30,000 to 50,000 55-second files an hour. VicFrogNET runs on the same engine at the
-same rate, so birds and frogs together take about twice one pass. Perch is far slower, at 800
-to 1,200 files an hour, so a large set of recordings is an overnight job or longer. Your
-computer may differ.
+same rate, so birds and frogs together take about twice one pass. BirdNET 3.0 analyses about
+16,000 files an hour. Perch is far slower, at 800 to 1,200 files an hour, so a large set of
+recordings is an overnight job or longer. Your computer may differ.
 
 **To shorten a run.** To skip a location for the frog pass only, add `frog_skip = true` to its
 entry in the local settings file. Birds still run everywhere (details in the pipeline
 guide's [Re-running part of the pipeline](pipeline.md#re-running-part-of-the-pipeline) section).
 
-This first run leaves out the third detector, Perch 2.0. Perch needs more packages and a
-species list built for your site, and it takes far longer to run. Add it once the first run
-works: see the [Perch set-up steps](#7-add-the-perch-detector) below.
+This first run leaves out the two optional detectors. Add either once the first run works: see
+the [Perch](#7-add-the-perch-detector) and [BirdNET 3.0](#8-add-the-birdnet-30-detector) steps below. Perch needs more packages and a species list
+built for your site, and it takes far longer to run. BirdNET 3.0 needs neither.
 
 **Or run one detector a step at a time.** These three commands do the analysis, results and
 reports for the frog detector alone. Leave out `--profile` for birds.
@@ -224,7 +229,7 @@ The [pipeline guide](pipeline.md) describes what each step does, and the [script
 - `bushchorus/logs/` — a log of each run
 - A detector that found nothing has no `detections` files, reports or clips.
 
-`<profile>` is the detector profile: `birds`, `frogs` or `perch`. The [outputs guide](outputs.md)
+`<profile>` is the detector profile: `birds`, `frogs`, `perch` or `birdnet3`. The [outputs guide](outputs.md)
 gives the full schema.
 
 ## 6. Run the review app
@@ -292,13 +297,21 @@ cd bushchorus
    python scripts/run_all.py --profiles perch
    ```
 
-   After this, `python scripts/run_all.py` with no `--profiles` runs all three detectors.
-5. Sort the species into the review app's class tabs. Until you run this, the app shows every
-   Perch species under Other.
+   With no `--profiles`, `python scripts/run_all.py` runs every detector, BirdNET 3.0 included.
+5. Sort the species into the review app's class tabs, then restart the review app. Until you do
+   this, the app shows every Perch species under Other.
 
    ```bash
    python scripts/build_species_class.py --site-profile <site>
    ```
 
 Settings, the confidence floors and running a large batch are in the environment guide's
-[Perch 2.0](environment.md#perch-20-third-detector) section.
+[Perch 2.0](environment.md#perch-20) section.
+
+## 8. Add the BirdNET 3.0 detector
+
+BirdNET 3.0 is a newer BirdNET model that detects birds, frogs, mammals and insects. It runs
+beside BirdNET 2.4 and keeps its own results. It needs no extra packages and no species list,
+and it reports many more detections than BirdNET 2.4, so expect more to review.
+
+The steps are in the detectors guide's [Add BirdNET 3.0](detectors.md#add-birdnet-30) section.

@@ -124,6 +124,20 @@ def test_gbif_records_a_no_match_rather_than_nothing(monkeypatch, tmp_path):
     assert body["matchType"] == "NONE"
 
 
+def test_gbif_genus_match_is_not_searched(monkeypatch, tmp_path):
+    def fake(url, **kw):
+        if "species/match" in url:
+            return {"usageKey": 42, "rank": "GENUS", "matchType": "HIGHERRANK"}
+        return {"results": [{
+            "media": [{"type": "Sound", "identifier": "https://x/1.wav"}],
+            "behavior": "call", "references": "https://xeno-canto.org/XC8",
+            "species": "Genus otherspecies"}]}
+
+    monkeypatch.setattr(xc_api, "get_json", fake)
+    assert ref06.xeno_canto_reference("Genus species", raw_dir=tmp_path) is None
+    assert [p.name for p in tmp_path.iterdir()] == ["Genus_species__gbif-match.json"]
+
+
 def test_gbif_writes_the_global_occurrence_body_when_au_is_empty(monkeypatch, tmp_path):
     calls = []
 

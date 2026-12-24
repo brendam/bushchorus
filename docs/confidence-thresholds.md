@@ -8,26 +8,29 @@ minimums Bush Chorus uses, why, and how to change them.
 Two words are used:
 
 - **floor** is a minimum Bush Chorus applies to all of one detector profile's detections:
-  `birds` (BirdNET), `frogs` (VicFrogNET) or `perch` (Perch), described in the
-  [detectors guide](detectors.md).
+  `birds` (BirdNET 2.4), `frogs` (VicFrogNET), `birdnet3` (BirdNET 3.0) or `perch` (Perch),
+  described in the [detectors guide](detectors.md).
 - **threshold** is a minimum chosen for one species. Bush Chorus cannot apply one.
 
 ---
 
 ## What Bush Chorus does
 
-Each detector profile has two floors:
+Each detector has two floors. The detector profile is the name to use in commands:
 
-| Detector profile | Raw floor: changing it means analysing the recordings again | Store floor: changing it needs only a rebuild of the store |
-| ---------------- | ----------------------------------------------------------- | ---------------------------------------------------------- |
-| `birds`          | 0.5                                                         | none                                                       |
-| `frogs`          | 0.5                                                         | none                                                       |
-| `perch`          | 0.99                                                        | 0.999                                                      |
+| Model | Detector profile | Raw floor: changing it means analysing the recordings again | Store floor: changing it needs only a rebuild of the store |
+| --- | --- | --- | --- |
+| BirdNET 2.4 | `birds` | 0.5 | none |
+| VicFrogNET | `frogs` | 0.5 | none |
+| BirdNET 3.0 | `birdnet3` | 0.25 | 0.5 |
+| Perch 2.0 | `perch` | 0.99 | 0.999 |
 
 - **The raw floor** applies when a detector analyses the recordings. A detection scoring below
   it is not written down at all.
 - **The store floor** applies when the detection store is built. The store is the file of
   detections the reports and the review app read (the outputs guide's [Detection store](outputs.md#detection-store) section).
+- The store floor for BirdNET 3.0 is provisional and probably too low, given the number of
+  detections it lets through. The steps to raise it are in [What you can change](#what-you-can-change).
 - Perch's scores are on a different scale from BirdNET's and crowd up near 1. Even at 0.99 it
   reports about three species in each 5-second window at 3 am, which is why its floors are so
   high. The raw floor is lower than the store floor so that a different store floor can be
@@ -64,7 +67,7 @@ cd bushchorus
 without analysing the recordings again:
 
 ```bash
-python scripts/step03_aggregate.py --profile birds --min_conf 0.7
+python scripts/step03_aggregate.py --profile birdnet3 --min_conf 0.7
 ```
 
 - The review app shows the rebuilt store without a restart. A review app running on another
@@ -92,15 +95,21 @@ python scripts/step03_aggregate.py --profile frogs
 - Existing reviewer verdicts on that deployment re-attach to the same detections.
 - That deployment keeps the lower floor from then on, so its counts are not comparable with
   deployments analysed at 0.5.
-- For `perch`, give the rebuild the same `--min_conf` as the analysis. Without it the store
-  floor of 0.999 removes the new detections, and a later full pipeline run removes them again.
+- For `perch` and `birdnet3`, give the rebuild the same `--min_conf` as the analysis. Without
+  it the store floor removes the new detections, and a later full pipeline run removes them
+  again.
 
-**Change a floor for good.** Set `BUSHCHORUS_MIN_CONF` (the raw floor for `birds` and `frogs`
-together), `BUSHCHORUS_PERCH_MIN_CONF` (Perch's raw floor) or `BUSHCHORUS_PERCH_STORE_MIN_CONF`
-(Perch's store floor) as an environment variable before a run (the environment guide's
-[Settings](environment.md#settings) table). A changed raw floor, higher or lower, applies only to recordings
-analysed after the change. To apply a higher floor to recordings already analysed, set the
-store floor.
+**Change a floor for good.** Set its environment variable before a run (the environment guide's
+[Settings](environment.md#settings) table says how):
+
+| Model | Detector profile | Raw floor | Store floor |
+| --- | --- | --- | --- |
+| BirdNET 2.4 and VicFrogNET together | `birds` and `frogs` | `BUSHCHORUS_MIN_CONF` | none |
+| BirdNET 3.0 | `birdnet3` | `BUSHCHORUS_BIRDNET3_MIN_CONF` | `BUSHCHORUS_BIRDNET3_STORE_MIN_CONF` |
+| Perch 2.0 | `perch` | `BUSHCHORUS_PERCH_MIN_CONF` | `BUSHCHORUS_PERCH_STORE_MIN_CONF` |
+
+A changed raw floor, higher or lower, applies only to recordings analysed after the change. To
+apply a higher floor to recordings already analysed, set the store floor.
 
 **Leave a species out at a site.** When a species' detections at a site are nearly all wrong,
 exclude it in the site profile (the data organisation guide's [Excluding species at a site](data-organization.md#excluding-species-at-a-site)
@@ -126,8 +135,8 @@ since the Top and Lowest lists are ranked by score.
 - **The best threshold differs between species.** Studies that fit one per species often find
   values well below 0.5 (Bota et al. 2023; Tseng et al. 2025). Wrong detections of some species
   score as high as 0.98 (Cole et al. 2022), so a higher floor does not remove every mistake.
-- **A detector names sounds it was not trained on.** BirdNET has no Victorian frogs, and can
-  give a frog call a bird's name at a high score. Reviewing finds it.
+- **A detector names sounds it was not trained on.** BirdNET 2.4 has no Victorian frogs, and
+  can give a frog call a bird's name at a high score. Reviewing finds it.
 
 ### The Victorian study (Bell et al. 2026)
 

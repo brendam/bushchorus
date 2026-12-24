@@ -21,9 +21,9 @@ scripts in the pipeline guide's [stages table](pipeline.md#stages).
 - [Before sharing a copy](#before-sharing-a-copy): the files that hold positions, paths and
   your location names.
 
-Most outputs sit in a separate folder for each detector profile: `birds` (BirdNET), `frogs`
-(VicFrogNET) and `perch` (Perch 2.0). A deployment is one location's folder of recordings,
-`<site>/<location>`.
+Most outputs sit in a separate folder for each detector profile: `birds` (BirdNET 2.4), `frogs`
+(VicFrogNET), `birdnet3` (BirdNET 3.0) and `perch` (Perch 2.0). A deployment is one location's
+folder of recordings, `<site>/<location>`.
 
 ```text
 bushchorus/
@@ -68,16 +68,20 @@ for each detection at or above the detector profile's raw confidence floor (the 
 thresholds guide's [What Bush Chorus does](confidence-thresholds.md#what-bush-chorus-does) section). `<name>` below is the WAV's name
 without `.WAV`. A reader opens these only to look into one recording; step 3 reads them all.
 
-- `birds` and `frogs`: `<name>.BirdNET.results.csv`, written by BirdNET-Analyzer, which also
-  puts a `BirdNET_analysis_params.csv` in the folder.
+- `birds`, `frogs` and `birdnet3`: `<name>.BirdNET.results.csv`, written by BirdNET-Analyzer,
+  which also puts a `birdnet.analyze-params.csv` in the folder.
 - `perch`: `<name>.Perch.results.csv`. A WAV with no detection still gets a file holding the
   header alone, which marks it as analysed.
 
 The columns are `Start (s)`, `End (s)`, `Scientific name`, `Common name`, `Confidence` and
-`File`. The `birds` files of a deployment with a position add `lat`, `lon` and `week`, the
-position and week given to BirdNET to limit the species to those expected there; `week` is
-`-1` when no file name gave a date. A `.part` or `.tmp` file is a result an interrupted run
-did not finish; the next run replaces it.
+`File`, the recording's path when it was analysed. For the BirdNET-Analyzer detectors
+that is a temporary folder, so use the file name at its end. The `birds` and `birdnet3` files
+of a deployment with a position add `lat`, `lon` and `week`, the position and week given to
+BirdNET to limit the species to those expected there. `week` is always empty for `birdnet3`,
+which is given no week, and is empty for `birds` when no file name gave a date.
+
+An interrupted run can leave a `.part` file or a `.birdnet-resume` folder. The next run of that
+detector on the deployment replaces or removes it.
 
 ## Detection store
 
@@ -227,9 +231,11 @@ These outputs hold positions, paths or your location names:
 - `local/reports/inventory.csv`: each recording's full path on this computer, and each
   deployment's position.
 - `detections.sqlite` and `detections.csv`: each deployment's position, at full precision.
-- `local/results/<profile>/raw/`: each recording's full path on this computer, and in the
-  `birds` files the deployment's position.
-- `logs/`: the recordings folder's full path, and for `birds` the deployment's position.
+- `local/results/<profile>/raw/`: in the `perch` files, each recording's full path on this
+  computer, and in the `birds` and `birdnet3` files the deployment's position. Files written by
+  Bush Chorus `v0.1.0` hold the full path for every detector.
+- `logs/`: the recordings folder's full path, and for `birds` and `birdnet3` the deployment's
+  position.
 - `DEPLOYMENT.txt`: the position as it was typed at the prompt, which may be as precise as
   the private file. `DEPLOYMENT.private.txt`: a precise position.
 - Every report table, the store and the logs: your site and location names beside the species

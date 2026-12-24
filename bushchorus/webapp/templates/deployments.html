@@ -67,7 +67,7 @@
       <tr>
         <td>{{ d.id }}</td>
         <td class="small">{{ d.source }}</td>
-        <td class="num">{% if d.on_nas is none %}<span class="state state-nas-unknown"
+        <td class="num">{% if d.on_nas is none and d.nas_configured %}<span class="state state-nas-unknown"
             title="The NAS mount is present but this process cannot read it. On macOS an SMB share is private to the account that mounted it, so the mirror may exist. Remount the share as this user to find out.">NAS unreadable</span>{% elif d.on_nas %}✓ {{ "{:,}".format(d.nas_file_count) }} files{% else %}<span class="bad">—</span>{% endif %}</td>
         <td class="num">{{ d.on_disk_mb }} MB
           {% if d.logical_mb and d.on_disk_mb < d.logical_mb %}<span class="muted small">/ {{ d.logical_mb }}</span>{% endif %}</td>
@@ -89,7 +89,7 @@
             {# An unreadable mirror (d.on_nas is None) disables sign-off as an absent one does.
                /deployments/signoff does not re-check the mirror. #}
             <button {{ 'disabled' if not d.on_nas }}
-              title="{% if d.on_nas is none %}NAS unreadable, so a mirror cannot be confirmed. Remount the share as this user.{% elif d.on_nas %}mark safe to remove the local copy{% else %}no NAS mirror — keep the local copy{% endif %}">Sign off</button>
+              title="{% if d.on_nas is none and d.nas_configured %}NAS unreadable, so a mirror cannot be confirmed. Remount the share as this user.{% elif d.on_nas %}mark safe to remove the local copy{% else %}no NAS mirror — keep the local copy{% endif %}">Sign off</button>
             {% endif %}
           </form>
         </td>

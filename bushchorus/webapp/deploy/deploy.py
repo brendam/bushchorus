@@ -332,7 +332,15 @@ def verify(target: Target, expected: str, *, tries: int = 40, pause: float = 3.0
         sys.exit(f"deploy: /healthz still reports {seen!r}, expected {expected!r}")
     index = f"{target.app_url}/"
     cmds.append(f"curl -s {index} | grep -o 'build-version[^<]*'")
-    html = httpx.get(index, timeout=20).text
+    for _ in range(3):
+        try:
+            html = httpx.get(index, timeout=60).text
+            break
+        except httpx.HTTPError:
+            sleep(pause)
+    else:
+        sys.exit(f"deploy: {expected} is live, but the index page did not answer; "
+                 "old images not removed")
     if f"version {expected}" not in html:
         sys.exit("deploy: /healthz is right but the index footer is not — cached template?")
     print(f"live: {expected}")

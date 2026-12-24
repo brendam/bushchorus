@@ -35,7 +35,8 @@ def stores(tmp_path, monkeypatch, review_dir, neutral_deployments):
                         "start_s": s, "end_s": e, "scientific_name": MAGPIE,
                         "common_name": "Australian Magpie"} for (dep, f, s, e) in rows])
         paths[prof] = p
-    monkeypatch.setattr(config, "db_path", lambda profile: paths[profile])
+    monkeypatch.setattr(config, "db_path",
+                        lambda profile: paths.get(profile, tmp_path / f"no-{profile}.sqlite"))
     cls_csv = tmp_path / "species_class.csv"
     cls_csv.write_text(f"scientific_name,class\n{MAGPIE},bird\n")
     monkeypatch.setattr(config, "species_class_path", lambda: cls_csv)

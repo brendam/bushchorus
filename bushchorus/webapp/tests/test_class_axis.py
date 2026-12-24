@@ -26,9 +26,9 @@ def test_profile_for_class_is_primary_detector():
 
 def test_class_detectors_lists_existing_stores(birds_store):
     # the synthetic fixture points every profile's db_path at one file, so all exist
-    assert settings.class_detectors("bird") == ["birds", "perch"]
-    assert settings.class_detectors("frog") == ["frogs", "perch"]
-    assert settings.class_detectors("mammal") == ["perch"]
+    assert settings.class_detectors("bird") == ["birds", "perch", "birdnet3"]
+    assert settings.class_detectors("frog") == ["frogs", "perch", "birdnet3"]
+    assert settings.class_detectors("mammal") == ["perch", "birdnet3"]
 
 
 # --- species_class loader ------------------------------------------------------

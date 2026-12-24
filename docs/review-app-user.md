@@ -38,10 +38,13 @@ to start".
 Two menus in the top bar set what the pages show. Both are added to the url, so a page can be
 bookmarked.
 
-- **Class**: Birds, Frogs, Mammals or Other (species the class table does not place). A class
-  decides which detectors' results the page shows: BirdNET and Perch for Birds, VicFrogNET and
-  Perch for Frogs, and Perch for Mammals and Other. The menu offers the classes that have
-  detections.
+- **Class**: Birds, Frogs, Mammals or Other (species the class table does not place). The menu
+  offers the classes that have detections. A class decides which detectors' results the page
+  shows, of those that have been run:
+
+  - Birds: BirdNET 2.4, Perch and BirdNET 3.0
+  - Frogs: VicFrogNET, Perch and BirdNET 3.0
+  - Mammals and Other: Perch and BirdNET 3.0
 
 - **Scope**: which deployments (`<site>/<location>`) are included. `batch`, the default, is the
   set the owner has chosen (details in the data organisation guide's [The local settings file](data-organization.md#the-local-settings-file)
@@ -73,6 +76,11 @@ Each species row has:
 - the reviewer's verdict counts,
 - and **To do**, the clips the species' detectors still need in their [preset orders](precision-estimation.md#how-many-clips-the-pilot-the-total-and-one-top-up).
 
+Under a detector's count, the species list shows its precision estimate as a percentage, greyed
+until the review is finished. For a detector with more than 20 detections of the species, it
+shows how many clips are still needed, for example "18 more", until the first 20 random clips
+are reviewed. Blank means the random review of that species has not started.
+
 Click **#**, **Last seen**, a verdict or **To do** to sort the species. The footer names the
 reviewer the app is recording verdicts under.
 
@@ -95,7 +103,7 @@ The species page has:
 
 ![The top of a species page: the photo with its credit, the conservation badge, the detection line, one progress row per detector with its tally and its "more needed" line, and the per-location counts.](images/review-app/02-species-header.png)
 
-![The clip controls on a species page: the six mode buttons with Random pressed, the clips-per-page menu, the draw from menu, and the line saying how many clips are still to review.](images/review-app/02b-mode-buttons.png)
+![The clip controls on a species page: the eight mode buttons with Random pressed, the clips-per-page menu, the draw from menu, and the line saying how many clips are still to review.](images/review-app/02b-mode-buttons.png)
 
 A **mode** button above the clips chooses which are shown:
 
@@ -153,19 +161,20 @@ Each clip has
 - the annotate menu
 - and a remarks box.
 
-![One clip on a species page: the play button and time, the ‹ › context buttons, the file and time line, the dawn badge with its minutes from sunrise, the spectrogram with the detection window marked by two lines and the ruler bars under it, then the species name and the BirdNET badge with its score, the five verdict buttons with likely pressed, the Perch row below it with its counts tag and the link and history controls at its end, and the annotate menu and remarks box.](images/review-app/03-one-clip.png)
+![One clip on a species page: the play button and time, the ‹ › context buttons, the file and time line, the dawn badge with its minutes from sunrise, the spectrogram with the detection window marked by two lines and the ruler bars under it, then the species name and the BirdNET 2.4 badge with its score, the five verdict buttons with likely pressed, the BirdNET 3.0 and Perch rows below it with their counts tags, the link and history controls, and the annotate menu and remarks box.](images/review-app/03-one-clip.png)
 
-**Badges and scores.** Each verdict line has a coloured badge naming the detector: BirdNET,
-VicFrogNET, Perch, or Human for a species a reviewer added. The clip's first line also starts
-with the species name. BirdNET and VicFrogNET show their score as a percentage. Perch shows
-none: its results keep only windows scoring 0.999 or more, on a scale that is not a calibrated
-confidence, so every score would read as 100%.
+**Badges and scores.** Each verdict line has a coloured badge naming the detector: BirdNET 2.4,
+BirdNET 3.0, VicFrogNET, Perch, or Human for a species a reviewer added. The clip's first line
+also starts with the species name. Both BirdNET models and VicFrogNET show their score as a
+percentage. Each detector has its own scale, so do not compare one detector's percentage with
+another's. Perch shows none: its results keep only windows scoring 0.999 or more, on a scale
+that is not a calibrated confidence, so every score would read as 100%.
 
-**One clip per window.** Where the other detector also found the clip's species in an
-overlapping window, the two detections are merged into one clip: the second is a verdict line
-under the main clip, with its badge and score, rather than a clip of its own. Each line is
-still its detector's review (see [Multi-species clip review](#multi-species-clip-review)): a verdict on one line leaves the
-other as it is, and a line left blank is presented as its own clip later.
+**One clip per window.** Where another detector also found the clip's species in the same
+window or an overlapping one, the detections are merged into one clip: each further detection
+is a verdict line under the main clip, with its badge and score, rather than a clip of its own.
+Each line is still its detector's review (see [Multi-species clip review](#multi-species-clip-review)): a verdict on one line
+leaves the others as they are, and a line left blank is presented as its own clip later.
 
 ### Spectrograms
 
@@ -176,7 +185,7 @@ Every player uses one time scale, so a 5 s clip is wider than a 3 s one. A clip 
 detector's window with one second of padding each side that the detector did not score. A thin
 line marks where padding meets the scored window, and a call heard only in the padding is not
 the detection. Under the picture a ruler shows seconds, with a bar over the scored window and a
-bar for each overlapping window of the other detector.
+bar for each overlapping window of the other length (3 s or 5 s).
 
 **‹** and **›** beside the play button load the previous or next stretch of the same
 recording, whether or not anything was detected there. While the player is off the detection's
@@ -228,14 +237,16 @@ Under each clip, **other species in this window** lists every other detection in
 seconds, each with its own verdict buttons, so one listen can settle them all. There are two
 kinds of row.
 
-- **Same-window rows:** other species found in exactly the clip's window. BirdNET and
-  VicFrogNET both use 3 s windows on the same grid (see the [detectors guide](detectors.md#analysis-windows--grids)).
+- **Same-window rows:** other species found in exactly the clip's window. BirdNET 2.4,
+  BirdNET 3.0 and VicFrogNET all use 3 s windows on the same grid (see the [detectors guide](detectors.md#analysis-windows--grids)).
 
-- **Cross-grid rows:** detections from the detector with the other window length (3 s against
-  Perch's 5 s) whose window overlaps the clip's. The clip's own species by that detector is not
-  a row here: it is a verdict line on the clip (see [What a clip shows](#what-a-clip-shows)).
+- **Cross-grid rows:** detections from a detector with the other window length (3 s against
+  Perch's 5 s) whose window overlaps the clip's.
 
-![The same clip with its other-species rows open: the clip's own BirdNET line starting with the species name, the Perch row for the same species carrying the counts tag, and under "5 other species in this window" three Perch rows, one without the counts tag and two with it, a Laughing Kookaburra row a reviewer added, with the Human badge and accept pressed, and an Eastern Yellow Robin row struck through and tagged withdrawn after a reject, each with its own verdict buttons, and the add species button.](images/review-app/04-multi-species.png)
+The clip's own species found by another detector is not a row here: it is a verdict line on the
+clip (see [What a clip shows](#what-a-clip-shows)).
+
+![The same clip with its other-species rows open: the clip's own BirdNET 2.4 line starting with the species name, the BirdNET 3.0 and Perch rows for the same species carrying the counts tag, and under "5 other species in this window" three Perch rows, one without the counts tag and two with it, a Laughing Kookaburra row a reviewer added, with the Human badge and accept pressed, and an Eastern Yellow Robin row struck through and tagged withdrawn after a reject, each with its own verdict buttons, and the add species button.](images/review-app/04-multi-species.png)
 
 **Every row is reviewable.** A verdict on any row counts for that row's species and detector
 (details in step 3 of the precision estimation guide's
@@ -247,7 +258,7 @@ from the row's whole window, so reject is enabled only once the clip has played 
 Step **‹ ›** until you have, and the button unlocks until the page reloads.
 
 The other detections rows can be collapsed, and a tick box above the clips sets whether they
-start open. When a clip overlaps two or three of the other detector's windows, each row and
+start open. When a clip overlaps two or three windows of the other length, each row and
 verdict line is marked **L**, **M** or **R** for its bar under the spectrogram, and a verdict
 line whose window runs past the clip's audio carries the same reject lock as a cross-grid row.
 
@@ -271,7 +282,7 @@ under every clip.
   clip, greyed, and counts nowhere. Any other verdict from you restores it. A reject from a
   different reviewer is a disagreement and withdraws nothing.
 
-![A clip with its own BirdNET and Perch rows, then under "other species in this window" two rows a reviewer added: Laughing Kookaburra with the Human badge and an accept verdict, and Eastern Yellow Robin greyed out and tagged withdrawn after its creator pressed reject, with the add species button at the foot.](images/review-app/13-added-species.png)
+![A clip with its own BirdNET 2.4, BirdNET 3.0 and Perch rows, then under "other species in this window" two rows a reviewer added: Laughing Kookaburra with the Human badge and an accept verdict, and Eastern Yellow Robin greyed out and tagged withdrawn after its creator pressed reject, with the add species button at the foot.](images/review-app/13-added-species.png)
 
 - **A species already listed for the window is refused**, and the page points at its row.
 

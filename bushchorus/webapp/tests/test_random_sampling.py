@@ -172,11 +172,11 @@ def test_random_keeps_serving_after_the_figure_is_finished(rnd_client):
     assert "The precision estimate is finished, no more random clips needed" in html
     assert 'class="next-clips"' in html
     # The finished dialog opens on load from data-finished, in Random mode only.
-    assert 'class="finished-notice" data-finished="BirdNET"' in html
+    assert 'class="finished-notice" data-finished="BirdNET 2.4"' in html
     assert 'data-finished=""' in rnd_client.get(f"{_SP}&mode=all&n=20").text
     for mode, drawn in (("random", ""), ("random:perch", "perch")):
         page = rnd_client.get(f"{_SP}&mode={mode}&n=20").text
-        assert f'data-finished="BirdNET" data-drawfrom="{drawn}"' in page
+        assert f'data-finished="BirdNET 2.4" data-drawfrom="{drawn}"' in page
     rows = {d: (done, int(more)) for done, d, more in re.findall(
         r'<p class="rp-row (done)?" data-detector="(\w+)"[^>]*data-more="(\d+)"', html)}
     assert rows["birds"] == ("done", 0)
@@ -237,3 +237,26 @@ def test_period_labels_come_from_the_frame_and_match_the_per_clip_rule(rnd_clien
     # The frame holds one label per row, so a second pool reads the same array.
     assert len(st.cf.period_labels()) == len(st.cf.frame)
     assert st.cf.period_labels() is st.cf.period_labels()
+
+
+def test_index_shows_clips_needed_until_the_pilot_is_complete(rnd_client):
+    def cell():
+        html = rnd_client.get("/?cls=bird&scope=all").text
+        m = re.search(r'data-detector="birds">200(?:<span class="([^"]+)"\s+title="([^"]+)">'
+                      r'([^<]+)</span>)?</td>', html)
+        assert m is not None
+        return m.groups()
+
+    clips = [(d, f, ms / 1000) for d, _dep, f, ms
+             in order.ClassState("bird", None).next_clips(_SCI, ["birds"], 20)]
+    assert cell() == (None, None, None)
+    _save(*clips[0], "accept")
+    assert cell() == ("dp provisional", "19 more random clips needed before a precision "
+                      "estimate is shown", "19 more")
+    assert 'class="rp-precision provisional"' in rnd_client.get(_SP).text
+    for c in clips[1:19]:
+        _save(*c, "accept")
+    assert cell()[1:] == ("1 more random clip needed before a precision estimate is shown",
+                          "1 more")
+    _save(*clips[19], "accept")
+    assert cell()[2].endswith("%")

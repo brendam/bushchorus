@@ -316,8 +316,8 @@ def _profile_frame(prof: str, cls: str) -> pd.DataFrame:
     params: list = []
     sql = ("SELECT deployment_id, file, start_s, end_s, confidence, scientific_name, "
            "detection_datetime FROM detections WHERE 1=1")
-    if prof == "perch":
-        names, exclude = db.perch_class_filter(cls)
+    if db.multi_class(prof):
+        names, exclude = db.class_filter(cls)
         if names:
             op = "NOT IN" if exclude else "IN"
             sql += f" AND scientific_name {op} (%s)" % ",".join("?" * len(names))

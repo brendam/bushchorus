@@ -1,4 +1,5 @@
 absl-py==2.4.0
+ai-edge-litert==2.5.0
 aiohappyeyeballs==2.6.2
 aiohttp==3.14.1
 aiosignal==1.4.0
@@ -16,9 +17,11 @@ async-lru==2.3.0
 attrs==26.1.0
 audioread==3.1.0
 babel==2.18.0
+backports.strenum==1.2.8
 beautifulsoup4==4.15.0
 bioacoustics-model-zoo==0.12.3
-birdnet_analyzer==2.4.0
+birdnet==1.6.0
+birdnet_analyzer==3.0.0
 bleach==6.4.0
 certifi==2026.5.20
 cffi==2.0.0
@@ -115,10 +118,12 @@ noisereduce==3.0.3
 notebook_shim==0.2.4
 numba==0.65.1
 numpy==2.4.6
+onnxruntime==1.32.0
 opencv-python==4.13.0.92
 opensoundscape==0.12.1
 opt_einsum==3.4.0
 optree==0.19.1
+ordered-set==4.1.0
 overrides==7.7.0
 packaging==26.0
 pandas==3.0.3

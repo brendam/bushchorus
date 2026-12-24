@@ -62,7 +62,7 @@ def iter_detections(profile: str, min_conf: float | None = None):
     the inference threshold the raw CSVs already carry."""
     raw_root = config.raw_dir(profile)
     # One result CSV per WAV, under <site>/<location>/. The glob skips the analyzer's
-    # BirdNET_analysis_params.csv.
+    # birdnet.analyze-params.csv.
     csvs = sorted(raw_root.rglob("*.results.csv"))
     print(f"found {len(csvs)} result files under {raw_root}")
     n_files_with_hits = 0

@@ -1,9 +1,9 @@
 # Audio filtering: labelling non-target sound
 
-Machines and other noise make the detectors report animals that are not there: BirdNET,
-VicFrogNET and Perch all give confident false detections on sounds such as a chainsaw, a
-train or a pump. This guide describes an approach to finding and labelling the detections
-one noise source causes, and what Bush Chorus provides for it.
+Machines and other noise make the detectors report animals that are not there, often with high
+confidence, on sounds such as a chainsaw, a train or a pump. This guide describes an approach
+to finding and labelling the detections one noise source causes, and what Bush Chorus provides
+for it.
 
 - **No filter script ships.** Bush Chorus provides the annotations in the review app, the
   verdict database to read them from, and an address to post verdicts to. The script that
@@ -35,10 +35,10 @@ one noise source causes, and what Bush Chorus provides for it.
    is calibrated against.
 2. **Find the recordings behind the detections.** The detection store,
    `bushchorus/local/results/<profile>/detections.sqlite`, where `<profile>` is the detector
-   profile (`birds`, `frogs` or `perch`), has one row for each detection in its `detections`
-   table, with the recording in `deployment_id` and `file`, the window in `start_s` and
-   `end_s`, and the species in `scientific_name` (see the [outputs guide](outputs.md#detection-store)). The recordings
-   themselves are under `data/<site>/<location>/`, the folder `deployment_id` names.
+   profile (`birds`, `frogs`, `birdnet3` or `perch`), has one row for each detection in its
+   `detections` table, with the recording in `deployment_id` and `file`, the window in
+   `start_s` and `end_s`, and the species in `scientific_name` (see the [outputs guide](outputs.md#detection-store)). The
+   recordings themselves are under `data/<site>/<location>/`, the folder `deployment_id` names.
 3. **Characterise the signature.** Look at the power spectrum of the noisy recordings (Welch's
    method), at how the loudness rises and falls over time, and at the same hours on other
    recorders and nights. Ask what sets this noise apart from a real call as well as from

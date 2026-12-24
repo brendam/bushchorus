@@ -10,14 +10,15 @@ were confirmed on 2026-10-25.
 
 | Component | Licence | Source |
 |---|---|---|
-| **BirdNET-Analyzer** v2.4 — *code* | MIT (verified: package `LICENSE`, "Copyright (c) 2024 birdnet-team") | <https://github.com/birdnet-team/BirdNET-Analyzer> |
-| **BirdNET v2.4 — *models*** | **CC BY-NC-SA 4.0** (verified: the package README's own License section, which licenses the models **differently from the code**) | <https://birdnet.cornell.edu/birdnet> |
-| **VicFrogNET** — 16 SE-Australian frog species, custom head on the BirdNET V2.4 backbone | CC BY 4.0 (verified: `bushchorus/models/vicfrognet/SOURCE.txt`) | Zenodo DOI [10.5281/zenodo.17773400](https://doi.org/10.5281/zenodo.17773400) (concept DOI 10.5281/zenodo.17773399) |
+| **BirdNET-Analyzer** 3.0.0 — *code* | MIT (verified: package `LICENSE`, "Copyright (c) 2024 birdnet-team") | <https://github.com/birdnet-team/BirdNET-Analyzer> |
+| **BirdNET 2.4 — *models*** | **CC BY-NC-SA 4.0** (verified: the package README's own License section, which licenses the models **differently from the code**) | <https://birdnet.cornell.edu/birdnet> |
+| **BirdNET 3.0 — *models*** (the acoustic model and its location model) | Apache-2.0 (verified: the model files' [Zenodo record](https://doi.org/10.5281/zenodo.24362980) and [licence](https://github.com/birdnet-team/model-converter/blob/main/MODEL_LICENSE.md)), with an [acceptable use policy](https://github.com/birdnet-team/model-converter/blob/main/ACCEPTABLE_USE.md) that adds no licence conditions | Zenodo DOI [10.5281/zenodo.24362980](https://doi.org/10.5281/zenodo.24362980) |
+| **VicFrogNET** — 16 SE-Australian frog species, custom head on the BirdNET 2.4 backbone | CC BY 4.0 (verified: `bushchorus/models/vicfrognet/SOURCE.txt`) | Zenodo DOI [10.5281/zenodo.17773400](https://doi.org/10.5281/zenodo.17773400) (concept DOI 10.5281/zenodo.17773399) |
 | **Perch 2.0** — *code* (`google-research/perch`) | Apache-2.0 (verified: repository licence) | <https://github.com/google-research/perch> |
 | **Perch 2.0 — *weights*** (Kaggle `perch_v2_cpu/1`, or `perch_v2/2` on a computer with a CUDA GPU, loaded via TensorFlow Hub) | Apache-2.0 (verified: Kaggle's model API gives `Apache 2.0` as the licence of every instance of `google/bird-vocalization-classifier`, `perch_v2` and `perch_v2_cpu` among them) | Kaggle Models, Google |
 
-**BirdNET's non-commercial model licence applies to this project's output.** The code
-here is MIT, but detections produced with the BirdNET or VicFrogNET
+**BirdNET 2.4's non-commercial model licence applies to this project's output.** The code
+here is MIT, but detections produced with the BirdNET 2.4 or VicFrogNET
 weights inherit the models' terms. BirdNET's maintainers state that educational and
 research use counts as non-commercial.
 

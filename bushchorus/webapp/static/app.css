@@ -91,8 +91,7 @@ figure.notes .det-thresholds li { margin: 4px 0; }
 /* per-detector count columns on the index page */
 .det-col { text-align: right; }
 th.det-col { white-space: nowrap; }
-/* observed precision under a count, greyed while provisional (under the sample
-   target) */
+/* precision estimate or clips still needed, faded until the review plan is complete */
 .dp { display: block; font-size: .82em; color: var(--muted); }
 .dp.provisional { opacity: .55; }
 figure.notes p { margin: 0 0 6px; }
@@ -230,6 +229,7 @@ td.num a { color: inherit; }
   border-radius: 4px; font-size: .82em; font-weight: 600; letter-spacing: .02em;
   white-space: nowrap; vertical-align: middle; border: 1px solid; }
 .mbadge.m-birds { background: #14201f; color: #7fd3ec; border-color: #3f7d84; }
+.mbadge.m-birdnet3 { background: #141a2a; color: #9fb6ff; border-color: #4a5c99; }
 .mbadge.m-frogs { background: #1c1626; color: #c8a4f2; border-color: #6a5299; }
 .mbadge.m-perch { background: #241803; color: #e8a24a; border-color: #8a6633; }
 .mbadge.m-human { background: #16240f; color: #a8e07f; border-color: #5f8a3d; }
@@ -451,6 +451,7 @@ td.num a { color: inherit; }
   min-width: 1.1em; text-align: center; padding: 1px 4px; border: 1px solid currentColor;
   border-radius: 4px; background: color-mix(in srgb, currentColor 10%, transparent); cursor: help; }
 .corow .cg-slot.m-birds { color: #5cc8e8; }
+.corow .cg-slot.m-birdnet3 { color: #8ea8f5; }
 .corow .cg-slot.m-frogs { color: #b98cf0; }
 .corow .cg-slot.m-perch { color: #e0913f; }
 .corow .verdicts { margin-top: 0; }

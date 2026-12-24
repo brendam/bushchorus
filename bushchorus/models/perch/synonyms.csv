@@ -13,9 +13,15 @@ Calyptorhynchus funereus,Zanda funerea,taxonomy,,
 Accipiter fasciatus,Tachyspiza fasciata,taxonomy,,
 Chrysococcyx basalis,Chalcites basalis,taxonomy,,
 Chrysococcyx lucidus,Chalcites lucidus,taxonomy,,
+Elseyornis melanops,Thinornis melanops,taxonomy,,
 Litoria raniformis,Ranoidea raniformis,taxonomy,,
+Litoria ewingii,Rawlinsonia ewingii,taxonomy,,
+Litoria verreauxii,Rawlinsonia verreauxii,taxonomy,,
+Litoria peronii,Pengilleyia peronii,taxonomy,,
+Litoria fallax,Drymomantis fallax,taxonomy,,
 Pseudophryne bibroni,Pseudophryne bibronii,spelling,,
-Litoria ewingii or verreauxii,Litoria verreauxii,relabel,frogs,"The frog detector's combined label for the two brown tree frogs, which cannot be told apart by ear. Its separate Southern Brown Tree Frog label is still its own species."
+Neobatrachus sudelli,Neobatrachus sudellae,spelling,,
+Litoria ewingii or verreauxii,Rawlinsonia verreauxii,relabel,frogs,"The frog detector's combined label for the two brown tree frogs, which cannot be told apart by ear. Its separate Southern Brown Tree Frog label is still its own species."
 # Species not recorded near the site, merged into the local species with the same call.
 Acanthiza ewingii,Acanthiza pusilla,relabel,perch,"A Tasmanian endemic with the Brown Thornbill's call; every one of its windows also carried Brown Thornbill."
 Pseudophryne semimarmorata,Pseudophryne bibronii,relabel,frogs,"No records within 20 km of the site and the same call as Bibron's Toadlet."

@@ -105,19 +105,19 @@ def _aware(raw) -> datetime | None:
 def load_class_df(cls: str, scope_ids: list[str] | None,
                   sci_names_species: list[str] | None = None) -> pd.DataFrame:
     """A class's detections from all its detector stores, as one DataFrame. A call
-    both detectors caught is two rows."""
+    two detectors caught is two rows."""
     frames: list[pd.DataFrame] = []
     for prof in settings.class_detectors(cls):
-        if sci_names_species is not None and prof == "perch":
-            # Keep the species' names that are in this class's part of the Perch store.
-            names, exclude = db.perch_class_filter(cls)
+        if sci_names_species is not None and db.multi_class(prof):
+            # Keep the species' names that are in this class's part of the store.
+            names, exclude = db.class_filter(cls)
             keep = ([n for n in sci_names_species if n not in set(names)] if exclude
                     else [n for n in sci_names_species if n in set(names)])
             d = load_df(prof, scope_ids, sci_names=keep)
         elif sci_names_species is not None:
             d = load_df(prof, scope_ids, sci_names=sci_names_species)
-        elif prof == "perch":
-            names, exclude = db.perch_class_filter(cls)
+        elif db.multi_class(prof):
+            names, exclude = db.class_filter(cls)
             d = load_df(prof, scope_ids, sci_names=names, sci_exclude=exclude)
         else:
             d = load_df(prof, scope_ids)

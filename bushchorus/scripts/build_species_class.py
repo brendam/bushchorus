@@ -4,8 +4,9 @@
 Writes models/perch/species_class.csv (`scientific_name,class`). A species takes the first
 class whose source holds it, in the order frog, mammal, bird, other. Frogs come from the
 VicFrogNET labels and the frogs store, mammals from au_feral_canids.txt and ALA, birds from
-the BirdNET label list and the birds store. ALA reptiles and unmatched names are other, and
-unmatched names are printed. A species listed in class_overrides.csv takes the class given there.
+the BirdNET 2.4 label list and the birds store. ALA reptiles are other. A name none of these
+holds takes the class of its BirdNET 3.0 taxon group, or other. The run prints the species
+classed as other. A species listed in class_overrides.csv takes the class given there.
 
 Run: python scripts/build_species_class.py [--site-profile SITE | --from-deployments
      | --lat LAT --lng LNG] [--dry-run]
@@ -13,6 +14,7 @@ Run: python scripts/build_species_class.py [--site-profile SITE | --from-deploym
 from __future__ import annotations
 
 import argparse
+import csv
 import sys
 import tomllib
 from pathlib import Path
@@ -42,24 +44,22 @@ ALA_RADIUS_KM = 35
 # ---------------------------------------------------------------------------
 # Sources
 # ---------------------------------------------------------------------------
-def _birdnet_labels_path() -> Path | None:
-    """Locate the bundled full BirdNET label list (Scientific_Common, one per line)."""
-    try:
-        import birdnet_analyzer
-    except ImportError:
-        return None
-    base = Path(birdnet_analyzer.__file__).resolve().parent
-    hits = sorted(base.glob("checkpoints/**/BirdNET_GLOBAL_*_Labels.txt"))
-    return hits[0] if hits else None
+_BIRDNET3_TAXA = {"Amphibia": "frog", "Mammalia": "mammal", "Aves": "bird"}
+
+
+def _birdnet3_labels_path() -> Path | None:
+    """The newest BirdNET 3.0 label table the birdnet library has downloaded."""
+    hits = list((sources.birdnet_data_dir() / "acoustic-models" / "v3.0").glob("labels_raw*.csv"))
+    return max(hits, key=lambda p: p.stat().st_mtime) if hits else None
 
 
 def birdnet_labels(*, labels_path: Path | None = None) -> set[str]:
     """Every species in the BirdNET label list as a binomial, through normalise_name()."""
-    path = Path(labels_path) if labels_path else _birdnet_labels_path()
+    path = Path(labels_path) if labels_path else sources.birdnet24_labels_path()
     if not path or not path.exists():
         return set()
     names: set[str] = set()
-    for line in path.read_text().splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line:
             continue
@@ -69,11 +69,25 @@ def birdnet_labels(*, labels_path: Path | None = None) -> set[str]:
     return names
 
 
+def birdnet3_class_sets(*, labels_path: Path | None = None) -> list[tuple[str, set[str]]]:
+    """The frog, mammal and bird names in BirdNET 3.0's label table, as (class, names) pairs."""
+    path = Path(labels_path) if labels_path else _birdnet3_labels_path()
+    sets: dict[str, set[str]] = {cls: set() for cls in _BIRDNET3_TAXA.values()}
+    if path and path.exists():
+        with path.open(encoding="utf-8-sig", newline="") as f:
+            for row in csv.DictReader(f):
+                cls = _BIRDNET3_TAXA.get(row.get("taxon_group") or "")
+                binom = normalise_name(row.get("scientific_name") or "")
+                if cls and binom:
+                    sets[cls].add(binom)
+    return list(sets.items())
+
+
 # ---------------------------------------------------------------------------
 # Class sets and classifier
 # ---------------------------------------------------------------------------
 def build_class_sets(locations, *, birds_store, frogs_store, birdnet_labels_path=None,
-                     vicfrognet_labels=None, canids_path=DEFAULT_CANIDS,
+                     birdnet3_labels_path=None, vicfrognet_labels=None, canids_path=DEFAULT_CANIDS,
                      get_json=sources._default_get_json, warn=print):
     """The (class, names) sets for classify(), in precedence order. Only the ALA queries
     use the network, through get_json."""
@@ -92,7 +106,8 @@ def build_class_sets(locations, *, birds_store, frogs_store, birdnet_labels_path
                 continue
             (mammal if bucket == "mammal" else other).update(names)
 
-    return [("frog", frog), ("mammal", mammal), ("bird", bird), ("other", other)]
+    return ([("frog", frog), ("mammal", mammal), ("bird", bird), ("other", other)]
+            + birdnet3_class_sets(labels_path=birdnet3_labels_path))
 
 
 def load_overrides(path) -> dict[str, str]:
@@ -183,10 +198,11 @@ def main(argv=None):
     birds_store = store_species(config.db_path("birds"))
     frogs_store = store_species(config.db_path("frogs"))
     perch_store = store_species(config.db_path("perch"))
-    all_names = birds_store | frogs_store | perch_store
+    birdnet3_store = store_species(config.db_path("birdnet3"))
+    all_names = birds_store | frogs_store | perch_store | birdnet3_store
     print(f"locations={locations}")
     print(f"store species: birds={len(birds_store)} frogs={len(frogs_store)} "
-          f"perch={len(perch_store)}  union={len(all_names)}")
+          f"perch={len(perch_store)} birdnet3={len(birdnet3_store)}  union={len(all_names)}")
 
     class_sets = build_class_sets(locations, birds_store=birds_store, frogs_store=frogs_store)
     overrides = load_overrides(DEFAULT_OVERRIDES)

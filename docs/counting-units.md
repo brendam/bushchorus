@@ -6,8 +6,9 @@ The [confidence thresholds guide](confidence-thresholds.md) covers which detecti
 they are counted.
 
 The reports are created by `step05_report.py` in one folder for each detector profile
-(`bushchorus/local/reports/<profile>/`). The current detector profiles are `birds`, `frogs` or
-`perch` (details in the [detectors guide](detectors.md)). The outputs guide's [Reports](outputs.md#reports) section lists every file.
+(`bushchorus/local/reports/<profile>/`). The current detector profiles are `birds`, `frogs`,
+`birdnet3` and `perch` (details in the [detectors guide](detectors.md)). The outputs guide's [Reports](outputs.md#reports) section
+lists every file.
 
 The tables count what the detectors wrote. Verdicts given in the review app, and species
 added there, do not change them.
@@ -21,12 +22,12 @@ file, `<site>/<location>`, holding every visit to that place (the data organisat
 ## Detections and segment hits
 
 Each detector scores the audio in windows that follow one another without a break: 3 s for the
-`birds` and `frogs` profiles and 5 s for `perch`. The two window lengths are called the 3 s and
-5 s grids (the detectors guide's [Analysis windows & grids](detectors.md#analysis-windows--grids) section). A detector writes **one
-detection for each species it finds in a window**, scoring at or above the detector profile's
-confidence floors (the confidence thresholds guide's [What Bush Chorus does](confidence-thresholds.md#what-bush-chorus-does) section). The
-detection store, `detections.sqlite`, holds one row for each, so a window in which two species
-call holds two rows.
+`birds`, `frogs` and `birdnet3` profiles and 5 s for `perch`. The two window lengths are called
+the 3 s and 5 s grids (the detectors guide's [Analysis windows & grids](detectors.md#analysis-windows--grids) section). A detector
+writes **one detection for each species it finds in a window**, scoring at or above the
+detector profile's confidence floors (the confidence thresholds guide's [What Bush Chorus does](confidence-thresholds.md#what-bush-chorus-does)
+section). The detection store, `detections.sqlite`, holds one row for each, so a window in
+which two species call holds two rows.
 
 Such a row is a **segment hit**: one species in one window. A single bird calling for a
 minute produces about 20 segment hits on the 3 s grid, or 12 on the 5 s grid. A segment hit
@@ -96,7 +97,7 @@ low-scoring window on either grid and splits on a pause of two or more windows. 
 merge across longer pauses, so a dawn session becomes fewer, longer events.
 
 Events are worked out when the reports are written, which keeps every segment hit in the store
-and works the same way for all three detectors. BirdNET-Analyzer's own option to merge
+and works the same way for all four detectors. BirdNET-Analyzer's own option to merge
 consecutive detections is not used. After changing the gap, only the report step needs to run
 again. From the `bushchorus/` folder with the environment active (`conda activate
 bushchorus_env`), this rewrites the reports for one detector profile:

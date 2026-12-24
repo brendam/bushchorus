@@ -147,9 +147,14 @@ def test_ala_region_query_uses_cl1049_and_no_radius():
 
 # ============================== source_birdnet =================================
 
-def test_birdnet_parses_scientific_and_skips_junk():
+def test_birdnet_runs_the_year_round_2_4_geo_model_and_parses_scientific():
+    seen = {}
+
     def fake_run(cmd, *a, **k):
-        out = next(cmd[i + 1] for i, t in enumerate(cmd) if t == "birdnet_analyzer.species")
+        seen["cmd"] = cmd
+        script, out, lat, lon, thresh = cmd[cmd.index("-c") + 1:]
+        assert "version='2.4'" in script and "week" not in script
+        assert (lat, lon, thresh) == ("-36.76", "144.28", "0.03")
         Path(out).write_text(
             "Cacatua galerita_Sulphur-crested Cockatoo\n"
             "Eolophus roseicapilla_Galah\n"
@@ -158,6 +163,7 @@ def test_birdnet_parses_scientific_and_skips_junk():
 
     got = s.source_birdnet(-36.76, 144.28, sf_thresh=0.03, run=fake_run)
     assert got == {"Cacatua galerita", "Eolophus roseicapilla"}
+    assert "birdnet_analyzer.species" not in seen["cmd"]
 
 
 # ============================ source_vicfrognet ================================

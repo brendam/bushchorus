@@ -293,7 +293,8 @@ def stores(tmp_path, monkeypatch, review_dir, neutral_deployments):
                                "date": "2024-10-20"})
         make_store(p, store_rows)
         paths[prof] = p
-    monkeypatch.setattr(config, "db_path", lambda profile: paths[profile])
+    monkeypatch.setattr(config, "db_path",
+                        lambda profile: paths.get(profile, tmp_path / f"no-{profile}.sqlite"))
     cls_csv = tmp_path / "species_class.csv"
     cls_csv.write_text(f"scientific_name,class\n{MAGPIE},bird\n{WREN},bird\n")
     monkeypatch.setattr(config, "species_class_path", lambda: cls_csv)

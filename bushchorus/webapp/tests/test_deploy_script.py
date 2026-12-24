@@ -240,6 +240,26 @@ def test_verify_polls_until_healthz_reports_the_bundle_version(tmp_path, monkeyp
         dep.verify(t, "new", tries=2, pause=0, sleep=lambda s: None)
 
 
+def test_verify_retries_an_index_page_that_times_out(tmp_path, monkeypatch):
+    t = _target(tmp_path)
+    index = []
+    def fake_get(url, timeout):
+        if url.endswith("/healthz"):
+            return httpx.Response(200, json={"version": "new"})
+        index.append(timeout)
+        if len(index) < slow:
+            raise httpx.ReadTimeout("timed out")
+        return httpx.Response(200, text="version new")
+    monkeypatch.setattr(dep.httpx, "get", fake_get)
+    slow = 3
+    assert len(dep.verify(t, "new", sleep=lambda s: None)) == 2 and len(index) == 3
+    index.clear()
+    slow = 99
+    with pytest.raises(SystemExit, match="is live, but the index page did not answer"):
+        dep.verify(t, "new", sleep=lambda s: None)
+    assert len(index) == 3
+
+
 def test_bundle_version_reads_the_baked_file_and_dirty_is_refused(tmp_path, monkeypatch):
     tb = tmp_path / "build.tar.gz"
     buf = io.BytesIO()

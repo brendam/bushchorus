@@ -59,3 +59,15 @@ def test_geo_branch_includes_valid_week(tmp_path, monkeypatch, neutral_deploymen
     assert "--week" in cmd
     wk = int(cmd[cmd.index("--week") + 1])
     assert wk == 39
+
+
+def test_birdnet3_gets_the_position_and_no_week(tmp_path, monkeypatch, neutral_deployments):
+    audio = tmp_path / "audio"
+    audio.mkdir()
+    (audio / "20241015_080000.WAV").write_bytes(b"x")
+    cap = _capture_cmd(monkeypatch, rb, audio, tmp_path / "out")
+    dep = rb.config.get_deployment(LOC_1)
+    rb.run_deployment(dep, "birdnet3", 0.1, 4)
+    cmd = cap["cmd"]
+    assert "--week" not in cmd
+    assert "--lat" in cmd and "--lon" in cmd

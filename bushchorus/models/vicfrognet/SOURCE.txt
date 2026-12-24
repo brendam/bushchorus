@@ -3,7 +3,7 @@ VicFrogNET: a frog-call classifier for 16 frog species native to Victoria, Austr
 
 This folder is where the model goes. Nothing of VicFrogNET is kept in this repository.
 
-What it is  : a custom classifier for BirdNET-Analyzer, built on the BirdNET V2.4 model
+What it is  : a custom classifier for BirdNET-Analyzer, built on the BirdNET 2.4 model
 Source      : Zenodo, DOI 10.5281/zenodo.17773400 (published 2025-12-01; the
               concept DOI 10.5281/zenodo.17773399 resolves to the latest version)
 Licence     : CC BY 4.0

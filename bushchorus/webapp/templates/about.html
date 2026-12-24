@@ -17,10 +17,10 @@
   <h2>The detectors and the reference material</h2>
   {# A citation number is the source's position in this list, the order of the list under
      Sources below, so a new source goes in both. #}
-  {% set sources = ['birdnet', 'vicfrognet', 'perch', 'xeno-canto', 'inaturalist', 'wikimedia', 'gbif', 'ala'] %}
+  {% set sources = ['birdnet', 'birdnet3', 'vicfrognet', 'perch', 'xeno-canto', 'inaturalist', 'wikimedia', 'gbif', 'ala'] %}
   {% macro cite(id) -%}<sup><a href="#src-{{ id }}">{{ sources.index(id) + 1 }}</a></sup>{%- endmacro %}
   <p>Clips come from
-  {% for label, classes in detector_roles %}<b>{{ label }}</b>{{ cite(label|lower) }} for {{ classes }}{{ ' and ' if loop.revindex == 2 else (', ' if not loop.last) }}{% endfor %}.
+  {% for label, classes, source in detector_roles %}<b>{{ label }}</b>{% if source %}{{ cite(source) }}{% endif %} for {{ classes }}{{ ' and ' if loop.revindex == 2 else (', ' if not loop.last) }}{% endfor %}.
   VicFrogNET was trained on Victorian recordings and knows sixteen frogs of south-eastern Australia.
   Outside its range, frog detections need more caution.
   A detector's score says how sure <i>it</i> was, not how likely the ID is right, which is what
@@ -43,12 +43,17 @@
   <h2 id="sources">Sources and attribution</h2>
   {# In the order of the sources list above. #}
   <ol class="sources">
-    <li id="src-birdnet"><b>BirdNET</b> — Kahl, S., Wood, C. M., Eibl, M. &amp; Klinck, H. (2021).
+    <li id="src-birdnet"><b>BirdNET 2.4</b> — Kahl, S., Wood, C. M., Eibl, M. &amp; Klinck, H. (2021).
       BirdNET: A deep learning solution for avian diversity monitoring. <i>Ecological Informatics</i>
       61, 101236. <a href="https://doi.org/10.1016/j.ecoinf.2021.101236" rel="noopener" target="_blank">doi:10.1016/j.ecoinf.2021.101236</a>.
       <a href="https://github.com/birdnet-team/BirdNET-Analyzer" rel="noopener" target="_blank">BirdNET-Analyzer</a>,
       K. Lisa Yang Center for Conservation Bioacoustics, Cornell Lab of Ornithology, and Chemnitz
-      University of Technology. Models CC BY-NC-SA 4.0, code MIT.</li>
+      University of Technology. BirdNET 2.4 model CC BY-NC-SA 4.0, code MIT.</li>
+    <li id="src-birdnet3"><b>BirdNET 3.0</b> — Lasseck, M., Eibl, M., Klinck, H. &amp; Kahl, S. (2026).
+      BirdNET+ V3.0 model files. Zenodo.
+      <a href="https://doi.org/10.5281/zenodo.24362980" rel="noopener" target="_blank">doi:10.5281/zenodo.24362980</a>.
+      Run with BirdNET-Analyzer, above. Models Apache-2.0, with an
+      <a href="https://github.com/birdnet-team/model-converter/blob/main/ACCEPTABLE_USE.md" rel="noopener" target="_blank">acceptable use policy</a>.</li>
     <li id="src-vicfrognet"><b>VicFrogNET</b> — Bell, K., Edwards, B., Phan, T. &amp; Malerba, M.
       (RMIT University). Model and training data:
       <a href="https://doi.org/10.5281/zenodo.17773400" rel="noopener" target="_blank">doi:10.5281/zenodo.17773400</a>

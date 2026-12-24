@@ -108,6 +108,7 @@ def deployment_storage(dep: dict, profile_targets: dict[str, int],
         "on_disk_mb": round(on_disk / 1e6, 1),
         "state": state,
         "on_nas": on_nas,
+        "nas_configured": settings.NAS_AUDIO_DIR is not None,
         "nas_readable": nas_readable,
         "nas_file_count": nas_count,
         "local_path": str(local),
@@ -192,7 +193,7 @@ def reclaimable(decisions: list[dict]) -> dict:
         info = deployment_storage(dep, {}, {})
         if info["state"] not in ("local", "partial"):
             continue                      # nothing local to remove, or not visible here
-        if info.get("on_nas") is None:
+        if info["on_nas"] is None and info["nas_configured"]:
             # The mirror could not be read, so its contents are unknown. Reporting "no NAS
             # mirror" would claim an absence that was never checked.
             blocked.append({"deployment_id": dep_id,

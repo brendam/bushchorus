@@ -9,6 +9,8 @@ parameters.
 """
 from __future__ import annotations
 
+import logging
+import os
 import subprocess
 import sys
 import tempfile
@@ -18,6 +20,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import netfetch
 from user_agent import UA
+
+log = logging.getLogger(__name__)
 
 INAT = "https://api.inaturalist.org/v1"
 ALA_BIOCACHE = "https://biocache-ws.ala.org.au/ws"
@@ -135,20 +139,54 @@ def source_inat(lat: float, lon: float, radius_km: float, *, iconic_taxa=DEFAULT
 
 
 # ---------------------------------------------------------------------------
+# BirdNET model files
+# ---------------------------------------------------------------------------
+def birdnet_data_dir() -> Path:
+    """The birdnet library's model folder, by the same rules as birdnet.utils.local_data."""
+    override = os.getenv("BIRDNET_APP_DATA")
+    if override is not None:
+        return Path(override).expanduser().resolve()
+    if os.name == "nt":
+        base = os.environ["APPDATA"]
+    elif sys.platform == "darwin":
+        base = os.path.expanduser("~/Library/Application Support")
+    else:
+        base = os.path.expanduser("~/.local/share")
+    return Path(base) / "birdnet"
+
+
+def birdnet24_labels_path() -> Path | None:
+    """BirdNET 2.4's US-English label file, or None when it has not been downloaded."""
+    path = birdnet_data_dir() / "acoustic-models" / "v2.4" / "tf" / "labels" / "en_us.txt"
+    if path.is_file():
+        return path
+    log.warning("BirdNET 2.4 label file not found at %s; running the birds profile once "
+                "downloads it.", path)
+    return None
+
+
+# ---------------------------------------------------------------------------
 # Range / curated sources
 # ---------------------------------------------------------------------------
+_GEO24_SCRIPT = (
+    "import sys\n"
+    "from birdnet_analyzer.model_utils import run_geomodel\n"
+    "out, lat, lon, thresh = sys.argv[1:]\n"
+    "run_geomodel(float(lat), float(lon), threshold=float(thresh), version='2.4')"
+    ".to_txt(out)\n")
+
+
 def source_birdnet(lat: float, lon: float, *, sf_thresh: float = 0.01,
                    run=subprocess.run) -> set[str]:
     """Year-round BirdNET range list at a location, at *sf_thresh*: the model the birds
     profile's range filter uses."""
     with tempfile.TemporaryDirectory() as td:
         out = Path(td) / "species.txt"
-        cmd = [sys.executable, "-m", "birdnet_analyzer.species", str(out),
-               "--lat", str(lat), "--lon", str(lon), "--week", "-1",
-               "--sf_thresh", str(sf_thresh), "--sortby", "alpha"]
+        cmd = [sys.executable, "-c", _GEO24_SCRIPT, str(out),
+               str(lat), str(lon), str(sf_thresh)]
         run(cmd, check=True, capture_output=True)
         names: set[str] = set()
-        for line in out.read_text().splitlines():
+        for line in out.read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if "_" in line:
                 names.add(line.split("_", 1)[0])   # lines are <scientific>_<common name>

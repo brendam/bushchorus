@@ -5,19 +5,21 @@ in central Victoria, Australia. AudioMoth recorders capture audio in the field; 
 detects and identifies species from those recordings and logs **how often each species is
 detected, by location and time**.
 
-![One clip on a species page: the play button and time, the ‹ › context buttons, the file and time line, the dawn badge with its minutes from sunrise, the spectrogram with the detection window marked by two lines and the ruler bars under it, then the BirdNET badge with its score, the five verdict buttons with likely pressed, the link and history controls, the Perch row below it with its counts tag, and the annotate menu and remarks box.](docs/images/review-app/03-one-clip.png)
+![One clip on a species page: the play button and time, the ‹ › context buttons, the file and time line, the dawn badge with its minutes from sunrise, the spectrogram with the detection window marked by two lines and the ruler bars under it, then the species name and the BirdNET 2.4 badge with its score, the five verdict buttons with likely pressed, the BirdNET 3.0 and Perch rows below it with their counts tags, the link and history controls, and the annotate menu and remarks box.](docs/images/review-app/03-one-clip.png)
 
 *An Australian Magpie detection in the review app, with a verdict row for each detector that
 found it.*
 
-Three detectors run over the same recordings through one pipeline. Each is a detector profile,
-named in the first column:
+Four detectors can run over the same recordings through one pipeline. A first run uses BirdNET
+2.4 and VicFrogNET, and the other two are optional. The detector profile is the name you give a
+detector on the command line:
 
-| Detector profile | Detects | Model | Notes |
-|------------------|---------|-------|-------|
-| `birds` | Birds | **BirdNET** v2.4 | Built in. Its range filter limits the species to those expected at the deployment's position in the week at the middle of its recording dates |
-| `frogs` | Frogs | **VicFrogNET** (Zenodo 2025-12-01) | 16 frog species of south-eastern Australia; a custom classifier on the BirdNET engine. **Trained on recordings of frogs native to Victoria**, so read the caution in the getting-started guide's [frog model section](docs/getting-started.md#2-get-the-frog-model-vicfrognet) before using it elsewhere |
-| `perch` | Mammals, birds and frogs | **Perch 2.0** (optional) | Google's model of 14,795 classes from all over the world, limited to a species list you build for your site. Needs extra packages, which the getting-started guide's [Add the Perch detector](docs/getting-started.md#7-add-the-perch-detector) section covers |
+| Model | Detector profile | Detects | Notes |
+|-------|------------------|---------|-------|
+| **BirdNET 2.4** | `birds` | Birds | Built in. Its range filter limits the species to those expected at the deployment's position in the week at the middle of its recording dates |
+| **VicFrogNET** (Zenodo 2025-12-01) | `frogs` | Frogs | 16 frog species of south-eastern Australia; a custom classifier on the BirdNET 2.4 engine. **Trained on recordings of frogs native to Victoria**, so read the caution in the getting-started guide's [frog model section](docs/getting-started.md#2-get-the-frog-model-vicfrognet) before using it elsewhere |
+| **BirdNET 3.0** (optional) | `birdnet3` | Birds, frogs, mammals and insects | A newer model from the BirdNET team. Its range filter limits the species to those expected at the deployment's position. The getting-started guide's [Add the BirdNET 3.0 detector](docs/getting-started.md#8-add-the-birdnet-30-detector) section covers adding it |
+| **Perch 2.0** (optional) | `perch` | Mammals, birds and frogs | Google's model of 14,795 classes from all over the world, limited to a species list you build for your site. Needs extra packages, which the getting-started guide's [Add the Perch detector](docs/getting-started.md#7-add-the-perch-detector) section covers |
 
 A deployment is one location's folder of recordings within a site, listed in the local
 settings file.
@@ -26,16 +28,16 @@ settings file.
 
 - **Recorders.** The pipeline is built around AudioMoth recordings. It also takes WAV
   recordings from a wildlife camera or a phone: see the [multi-source audio guide](docs/multi-source-audio.md).
-- **Region.** BirdNET and Perch are models of species from all over the world. VicFrogNET
+- **Region.** Both BirdNET models and Perch cover species from all over the world. VicFrogNET
   covers 16 frogs of south-eastern Australia. The conservation-status step covers Australia
   only and runs once `BUSHCHORUS_COUNTRY_CODE` is `AU`, and of the sources a Perch species
   list is built from, all but iNaturalist and BirdNET are Australian.
 - **Time.** A large set of recordings takes hours to analyse, and Perch is far slower than the
-  other two. The figures are under [Run the pipeline](docs/getting-started.md#4-run-the-pipeline) in the getting-started guide.
+  others. The figures are under [Run the pipeline](docs/getting-started.md#4-run-the-pipeline) in the getting-started guide.
 - **What you get.** A database of detections for each detector, summary tables and charts,
   and a review app that plays each detection's clip so you can accept or reject it.
-- **Licence.** This project's code is licensed under the MIT License. The BirdNET models are CC
-  BY-NC-SA 4.0, a non-commercial licence: see [Licence](#licence).
+- **Licence.** This project's code is licensed under the MIT License. The BirdNET 2.4
+  model is CC BY-NC-SA 4.0, a non-commercial licence: see [Licence](#licence).
 - **You need** conda, ffmpeg and, for the full run, an internet connection.
 - **Tested on.** The pipeline has been run on macOS only. The review app runs there too, and
   in a Docker container built on Debian (the `python:3.11-slim` image).
@@ -50,7 +52,8 @@ git clone https://github.com/brendam/bushchorus.git
 
 Then follow the [getting-started guide](docs/getting-started.md). It takes you through, in order: creating the environment
 and downloading the frog model; adding your site and recordings; listing the recordings and
-running the bird and frog detectors; running the review app; and adding Perch.
+running the bird and frog detectors; running the review app; and adding the two optional
+detectors, Perch and BirdNET 3.0.
 
 ## Documentation
 
@@ -65,7 +68,7 @@ running the bird and frog detectors; running the review app; and adding Perch.
 | The [AudioMoth position setting guide](docs/audiomoth-position-setting.md) | Deploying an AudioMoth so every batch of recordings carries its position; `DEPLOYMENT.txt`, the text file that gives a recordings folder its position when the recordings do not; what a recording carries |
 | The [multi-source audio guide](docs/multi-source-audio.md) | Recordings from a wildlife camera or a phone: the `source` setting and what the pipeline does differently for each |
 | **The detection pipeline and what it writes** | |
-| The [detectors guide](docs/detectors.md) | The three models, their analysis windows, the species they cover |
+| The [detectors guide](docs/detectors.md) | The four models, their analysis windows, the species they cover |
 | The [pipeline guide](docs/pipeline.md) | The steps `run_all.py` runs, how data flows between them, where the confidence floors apply, re-running |
 | The [scripts reference](docs/scripts-reference.md) | Every script and shared module: what it is for and its options |
 | The [outputs guide](docs/outputs.md) | Every file the pipeline writes, and the columns of the detection database |
@@ -117,8 +120,8 @@ The main parts:
         └── clips/<profile>/       ← each species' reference calls and photo
 ```
 
-`<profile>` is the detector profile: `birds`, `frogs` or `perch`. The first run creates
-`local/results/` and `local/reports/`. The review app cuts a detection's clip from the
+`<profile>` is the detector profile: `birds`, `frogs`, `birdnet3` or `perch`. The first run
+creates `local/results/` and `local/reports/`. The review app cuts a detection's clip from the
 recording when you play it. The files you edit are the local settings file and the site
 profiles; both are explained in the [data organisation guide](docs/data-organization.md#the-local-settings-file).
 
@@ -144,6 +147,7 @@ profiles; both are explained in the [data organisation guide](docs/data-organiza
 ## Licence
 
 The code is under the MIT licence, in the [licence file](LICENSE). Credits and licences for every
-dependency, model and data source are in the [third-party notices](THIRD-PARTY-NOTICES.md). The **BirdNET models** are CC
-BY-NC-SA 4.0, a non-commercial licence, even though the BirdNET code is MIT, so check the
-notices before any commercial use.
+dependency, model and data source are in the [third-party notices](THIRD-PARTY-NOTICES.md). The **BirdNET 2.4
+model** is CC BY-NC-SA 4.0, a non-commercial licence, even though the BirdNET code is MIT.
+VicFrogNET is built on that model, so the same terms apply to its detections. BirdNET 3.0 and
+Perch 2.0 are under Apache-2.0. Check the notices before any commercial use.

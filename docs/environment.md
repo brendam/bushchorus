@@ -1,6 +1,6 @@
 # Environment
 
-One conda environment named `bushchorus_env` runs everything: the three detectors, the pipeline
+One conda environment named `bushchorus_env` runs everything: the four detectors, the pipeline
 scripts, the review app in development and the tests. The getting-started guide's
 [1. Environment](getting-started.md#1-environment) step creates it. This guide is for what comes after, and has two parts.
 Nothing in it is needed to follow the getting-started guide.
@@ -12,7 +12,7 @@ For someone using the pipeline:
 - [Packages and versions](#packages-and-versions): what is installed, and how to install the exact versions the project
   was tested with.
 - [Settings](#settings): the environment variables the pipeline reads, and how to set one.
-- [Perch 2.0](#perch-20-third-detector): the model download, the confidence floors, and running Perch over a large set of
+- [Perch 2.0](#perch-20): the model download, the confidence floors, and running Perch over a large set of
   recordings.
 - [Raw audio storage & throughput](#raw-audio-storage--throughput): keeping recordings on a network share or in a cloud-synced
   folder.
@@ -35,9 +35,11 @@ cd bushchorus
 
 ## Packages and versions
 
-The getting-started guide installs the packages in three groups, without fixing their versions:
-the pipeline's in [1. Environment](getting-started.md#1-environment), the review app's in [6. Run the review app](getting-started.md#6-run-the-review-app) and Perch's in
-[7. Add the Perch detector](getting-started.md#7-add-the-perch-detector).
+The getting-started guide installs the packages in three groups: the pipeline's in
+[1. Environment](getting-started.md#1-environment), the review app's in [6. Run the review app](getting-started.md#6-run-the-review-app) and Perch's in
+[7. Add the Perch detector](getting-started.md#7-add-the-perch-detector). It fixes the versions of `birdnet-analyzer` and `birdnet` only:
+BirdNET 3.0 analysis stops with a filter error on newer `birdnet` versions. This should be
+fixed in BirdNET-Analyzer 3.1.0, which is not yet released.
 
 - **Python 3.11.** The project is tested on Python 3.11 only. The review app's Docker image
   (called the container in these docs) uses the same version.
@@ -58,7 +60,8 @@ The versions the project was tested with, which a fresh install may be newer tha
 | Package | Version |
 |---------|---------|
 | Python | 3.11 |
-| `birdnet-analyzer` | 2.4.0 |
+| `birdnet-analyzer` | 3.0.0 |
+| `birdnet` | 1.6.0 |
 | `tensorflow` | 2.21.0 |
 | `numpy` | 2.4.6 |
 | `pandas` | 3.0.3 |
@@ -117,6 +120,8 @@ table.
 | `BUSHCHORUS_DATA_ROOT` | `data/` beside `bushchorus/` | `/path/to/recordings` | the folder that holds the `<site>/` folders of recordings |
 | `BUSHCHORUS_LOCAL_DIR` | `bushchorus/local/` | `/path/to/site` | this installation's own material, laid out as `bushchorus/` is: the local settings file, site profiles, results, reports, clips, backups and the deploy overlay |
 | `BUSHCHORUS_MIN_CONF` | `0.5` | `0.6` | the raw confidence floor of the `birds` and `frogs` detectors: the lowest score step 2 writes (the confidence thresholds guide's [What you can change](confidence-thresholds.md#what-you-can-change) section) |
+| `BUSHCHORUS_BIRDNET3_MIN_CONF` | `0.25` | `0.1` | BirdNET 3.0's raw floor, the lowest score step 2 writes |
+| `BUSHCHORUS_BIRDNET3_STORE_MIN_CONF` | `0.5` | `0.7` | BirdNET 3.0's store floor: step 3 drops detections below it, and the review app never sees them |
 | `BUSHCHORUS_PERCH_MIN_CONF` | `0.99` | `0.95` | Perch's raw floor, the lowest score step 2 writes |
 | `BUSHCHORUS_PERCH_STORE_MIN_CONF` | `0.999` | `0.995` | Perch's store floor: step 3 drops detections below it, and the review app never sees them |
 | `BUSHCHORUS_LOCAL_TZ` | `UTC` | `Europe/London` | the timezone, as an IANA name, of a deployment that has no `tz` and either no position or no `timezonefinder` package |
@@ -171,16 +176,16 @@ do not paste it anywhere public if it holds a key.
 conda env config vars list -n bushchorus_env
 ```
 
-## Perch 2.0 (third detector)
+## Perch 2.0
 
-Perch 2.0 is the third detector, selected with `--profile perch`.
+Perch 2.0 is an optional detector, selected with `--profile perch`.
 
 The steps to add Perch are the getting-started guide's [7. Add the Perch detector](getting-started.md#7-add-the-perch-detector) step: install
 its packages, write the site profile, build the species list and run. What the model is and
 what it detects is in the [detectors guide](detectors.md). This section covers the model download, the species
 list, the confidence floors and running Perch over a large set of recordings.
 
-`step02_run_birdnet.py` is the analysis step for all three detectors, Perch included. With
+`step02_run_birdnet.py` is the analysis step for all four detectors, Perch included. With
 `--profile perch` it runs the Perch model itself and writes one `<recording>.Perch.results.csv`
 per WAV under `local/results/perch/raw/<site>/<location>/`.
 

@@ -26,9 +26,9 @@ place, and its id is `<site>/<location>`.
   `BUSHCHORUS_DATA_ROOT` to the folder that holds the `<site>/` folders. The environment
   guide's [Settings](environment.md#settings) section shows how to set it.
 - **The WAV files** go directly in the location folder, with the extension `.wav` in either
-  case, so move any out of subfolders on the card. The inventory
+  case, so move any out of subfolders on the card. The detectors and the inventory
   (`bushchorus/local/reports/inventory.csv`, the list of recordings that `step01_inventory.py`
-  writes) and Perch read that folder only, while BirdNET and VicFrogNET also read subfolders.
+  writes) do not read subfolders.
 - **Repeat visits** to the same location go in the same folder. The visits can differ in the
   UTC offset the recorder was set to (see [Timezones](#timezones)).
 - **`CONFIG.TXT`** is the file an AudioMoth writes to its SD card to record how it was
@@ -40,8 +40,8 @@ place, and its id is `<site>/<location>`.
   recordings do not carry one. See [Recordings with no position](audiomoth-position-setting.md#recordings-with-no-position-add-a-deploymenttxt) in the AudioMoth position
   setting guide.
 
-The detectors (BirdNET, VicFrogNET and Perch) analyse a folder only when the local settings
-file has a deployment for it. See [The local settings file](#the-local-settings-file) below.
+The detectors analyse a folder only when the local settings file has a deployment for it. See
+[The local settings file](#the-local-settings-file) below.
 
 ## File names
 
@@ -97,9 +97,9 @@ line for each deployment whose zone came from the last two.
 ## File length and analysis windows
 
 A recording can be any length. Each detector cuts every file into windows of a fixed length (3
-seconds for BirdNET and VicFrogNET, 5 seconds for Perch) and reports detections per window. The
-[detectors guide](detectors.md) describes the windows, and the [counting units guide](counting-units.md) explains why a count of
-windows is not a count of calls.
+seconds for both BirdNET models and VicFrogNET, 5 seconds for Perch) and reports detections per
+window. The [detectors guide](detectors.md) describes the windows, and the [counting units guide](counting-units.md) explains why a
+count of windows is not a count of calls.
 
 ## The local settings file
 
@@ -155,10 +155,10 @@ review app's web addresses, so keep to lowercase letters, digits and hyphens.
 **Skipping or removing a deployment does not remove its results.** `step03_aggregate.py` builds
 the results from every raw result file under
 `bushchorus/local/results/<detector>/raw/<site>/<location>/`, where `<detector>` is `birds`,
-`frogs` or `perch`. A deployment analysed earlier stays in the results until that folder is
-deleted. A deployment whose entry is removed loses its position and offsets, so its times are
-then read as UTC in the `BUSHCHORUS_LOCAL_TZ` zone: to stop analysing a deployment, set
-`skip = true` instead of deleting its entry.
+`frogs`, `birdnet3` or `perch`. A deployment analysed earlier stays in the results until that
+folder is deleted. A deployment whose entry is removed loses its position and offsets, so its
+times are then read as UTC in the `BUSHCHORUS_LOCAL_TZ` zone: to stop analysing a deployment,
+set `skip = true` instead of deleting its entry.
 
 ### Positions
 
@@ -183,9 +183,9 @@ happens when a position is missing.
 ## Site profile
 
 A site profile is a file named after the site, `bushchorus/local/profiles/<site>.toml`. It is
-optional, and it is not a detector profile (`birds`, `frogs` or `perch`). The species list that
-limits Perch is built from it, and it is where you exclude species from every detector's
-results at the site.
+optional, and it is not a detector profile (`birds`, `frogs`, `birdnet3` or `perch`). The
+species list that limits Perch is built from it, and it is where you exclude species from every
+detector's results at the site.
 
 To make one, copy `bushchorus/profiles/example-site.toml` to
 `bushchorus/local/profiles/<site>.toml`, using the `site` name from the local settings file,
@@ -287,8 +287,8 @@ species = ["Menura novaehollandiae"]
 ```
 
 The change takes effect when the results are rebuilt. With the environment active and from the
-`bushchorus/` folder, run this once for each detector you use, with `birds`, `frogs` or `perch`
-in place of `<detector>`:
+`bushchorus/` folder, run this once for each detector you use, with `birds`, `frogs`,
+`birdnet3` or `perch` in place of `<detector>`:
 
 ```bash
 python scripts/step03_aggregate.py --profile <detector>

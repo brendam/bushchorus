@@ -387,6 +387,36 @@ def test_species_page_shows_model_badges_and_drops_redundant_review_pill(mg_clie
     assert 'review-pill' not in html
 
 
+def test_birdnet3_has_its_own_badge_class_slice_and_review_count(multigrid_store, review_dir,
+                                                                tmp_path):
+    from webapp import app as app_module
+    from webapp import db
+
+    from .conftest import _build_mg_store
+    multigrid_store["birdnet3"] = tmp_path / "birdnet3.sqlite"
+    _build_mg_store(multigrid_store["birdnet3"], [
+        (LOC_1, "f1.WAV", 39.0, 42.0, THORNBILL_SCI, THORNBILL, 0.7),
+        (LOC_1, "f1.WAV", 39.0, 42.0, "Crinia signifera", "Common Eastern Froglet", 0.6),
+    ])
+    with TestClient(app_module.app) as c:
+        index = c.get("/?cls=bird&scope=all").text
+        assert 'class="mbadge m-birdnet3"' in index
+        assert "Common%20Eastern%20Froglet" not in index
+        about = c.get("/about?cls=bird").text
+        assert '<b>BirdNET 3.0</b><sup><a href="#src-birdnet3">' in about
+        assert 'id="src-birdnet3"' in about
+        page = c.get(f"/species/{THORNBILL}?cls=bird&scope=all&mode=all&n=20").text
+        assert '<span class="mbadge m-birdnet3"' in page and ">BirdNET 3.0</span>" in page
+        reviews.set_verdict(profile="birdnet3", deployment_id=LOC_1, file="f1.WAV",
+                            start_s=39.0, scientific_name=THORNBILL_SCI,
+                            common_name=THORNBILL, confidence=0.7, verdict="accept")
+        detail = db.species_detail_for_class("bird", THORNBILL, None)
+        assert detail is not None
+        per, _ = app_module._per_detector_review("bird", detail, None)
+        reviewed = {d["detector"]: d["reviewed"] for d in per}
+        assert reviewed == {"birds": 0, "birdnet3": 1}
+
+
 # --- Clips per page and the default draw -------------------------------------
 
 def test_clip_n_choice_is_remembered_across_links_that_drop_it(mg_client):

@@ -39,11 +39,18 @@ def _species_class() -> dict[str, str]:
 
 def class_of(scientific_name: str) -> str:
     """Taxonomic class for a species ('other' if unmapped)."""
-    return _species_class().get(scientific_name, "other")
+    classes = _species_class()
+    return next((classes[s] for s in (scientific_name, *synonyms_of(scientific_name))
+                 if s in classes), "other")
 
 
-def perch_class_filter(cls: str) -> tuple[list[str], bool]:
-    """The scientific names that slice the Perch store to *cls* in SQL, and whether to
+def multi_class(profile: str) -> bool:
+    """Whether *profile* serves more than one class in config.CLASS_DETECTORS."""
+    return settings.class_for_profile(profile) is None
+
+
+def class_filter(cls: str) -> tuple[list[str], bool]:
+    """The scientific names that slice a multi-class store to *cls* in SQL, and whether to
     exclude them: the class's species (IN), or for 'other' every species mapped to a
     named class (NOT IN), so unmapped species land in 'other' like class_of()."""
     m = _species_class()
@@ -411,15 +418,12 @@ def _co_display_name(canon_sci: str, row) -> str:
 
 
 def same_window_co_species(profile: str, deployment_id: str, file: str,
-                           start_s: float, end_s: float,
-                           exclude_scientific: str | None = None,
-                           cons=None) -> list[dict]:
-    """Other species that a store on this clip's grid detected at the same analysis
-    window, each tagged with its `source_profile`, without the focal species. A profile
-    missing from *cons* (profile to open read connection) is opened here."""
+                           start_s: float, end_s: float, cons=None) -> list[dict]:
+    """The species that the stores on this clip's grid detected at the same analysis window,
+    the clip's own included, each tagged with its `source_profile`. A profile missing from
+    *cons* (profile to open read connection) is opened here."""
     cons = cons or {}
     lo, hi = start_s - 0.01, start_s + 0.01
-    excl = canonical_sci(exclude_scientific) if exclude_scientific else None
     out: list[dict] = []
     seen: set[tuple[str, str]] = set()
     for prof in settings.grid_group_for(profile):
@@ -432,8 +436,6 @@ def same_window_co_species(profile: str, deployment_id: str, file: str,
                     [deployment_id, file, lo, hi])
                 for r in rows:
                     sci = canonical_sci(r["scientific_name"])
-                    if excl and sci == excl:
-                        continue
                     if (prof, sci) in seen:
                         continue
                     seen.add((prof, sci))
@@ -574,8 +576,8 @@ def _species_rows_for_class_cached(cls: str, scope_key: tuple[str, ...] | None,
     for prof in settings.class_detectors(cls):
         for r in _species_rows_by_sci(prof, scope_ids):
             raw_sci = r["scientific_name"]
-            if prof == "perch" and class_of(raw_sci) != cls:
-                continue                       # slice the multi-taxa Perch store to cls
+            if multi_class(prof) and class_of(raw_sci) != cls:
+                continue                       # slice a multi-class store to cls
             sci = canonical_sci(raw_sci)
             a = rows.get(sci)
             if a is None:
@@ -612,7 +614,7 @@ _GROUPABLE = {"hour", "deployment_id", "date"}
 def class_grouped_counts(cls: str, scope_ids: list[str] | None,
                          col: str) -> dict:
     """Counts per value of *col*, summed across the class's detector stores with the
-    Perch store sliced to *cls*. A call caught by two detectors counts in both, as in
+    multi-class stores sliced to *cls*. A call caught by two detectors counts in both, as in
     the distribution charts."""
     if col not in _GROUPABLE:
         raise ValueError(f"non-groupable column {col!r}")
@@ -622,13 +624,13 @@ def class_grouped_counts(cls: str, scope_ids: list[str] | None,
         params: list = []
         sql = f"SELECT {col} AS k, COUNT(*) AS n FROM detections WHERE 1=1"
         sql += _scope_clause(scope_ids, params)
-        if prof == "perch":
-            names, exclude = perch_class_filter(cls)
+        if multi_class(prof):
+            names, exclude = class_filter(cls)
             if names:
                 op = "NOT IN" if exclude else "IN"
                 sql += f" AND scientific_name {op} (%s)" % ",".join("?" * len(names))
                 params += names
-            elif not exclude:          # an empty include list: nothing from Perch
+            elif not exclude:          # an empty include list: nothing from this store
                 continue
         sql += f" GROUP BY {col}"
         with connect(prof) as con:
@@ -674,8 +676,8 @@ def species_detail_for_class(cls: str, common_name: str,
                 if r["scientific_name"] == canon), None)
     disp_common = row["common_name"] if row else common_name
     for prof in settings.class_detectors(cls):
-        if prof == "perch" and class_of(canon) != cls:
-            continue                           # slice the multi-taxa Perch store to cls
+        if multi_class(prof) and class_of(canon) != cls:
+            continue                           # slice a multi-class store to cls
         d = species_detail_by_sci(prof, names, scope_ids)
         if d is None:
             continue

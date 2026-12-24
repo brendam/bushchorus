@@ -109,6 +109,15 @@ def test_canonical_sci_and_synonyms_of(synonym_stores):
     assert db.synonyms_of("Corvus mellori") == ["Corvus mellori"]
 
 
+def test_a_canonical_name_missing_from_the_class_map_takes_its_synonyms_class(
+        synonym_stores, tmp_path):
+    (tmp_path / "species_class.csv").write_text(
+        "scientific_name,class\nCalyptorhynchus funereus,bird\n")
+    db._species_class.cache_clear()
+    assert db.class_of("Zanda funerea") == "bird"
+    assert db.class_of("Corvus mellori") == "other"
+
+
 def test_species_rows_for_class_merges_synonyms(synonym_stores):
     rows = db.species_rows_for_class("bird", None)
     assert len(rows) == 1
@@ -275,7 +284,7 @@ def test_add_species_guard_sees_through_a_synonym(synonym_stores, review_dir):
                       species="Zanda funerea", source_profile="birds",
                       source_scientific_name="Cacatua galerita")
         assert r.status_code == 409, r.text
-        assert "(BirdNET)" in r.json()["detail"]
+        assert "(BirdNET 2.4)" in r.json()["detail"]
     assert reviews.human_rows_for_window(D, "f1.WAV", 9.0) == []
     assert reviews.human_rows_for_window(D, "f1.WAV", 10.0) == []
 

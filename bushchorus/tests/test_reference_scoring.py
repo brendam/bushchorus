@@ -155,6 +155,22 @@ def test_choose_audited_takes_the_lower_ranked_candidate_when_only_it_clears_the
     assert [c["id"] for c in picked] == ["B"]
 
 
+# --- the analyser command line -------------------------------------------------------
+
+@pytest.mark.parametrize("classifier", [None, "/models/VicFrogNET.tflite"])
+def test_the_analyzer_writes_one_table_per_file_with_a_chosen_model(monkeypatch, tmp_path,
+                                                                     classifier):
+    seen: list[list[str]] = []
+    monkeypatch.setattr(rs.subprocess, "run", lambda cmd, **kw: seen.append(cmd))
+    rs._analyze(tmp_path / "in", tmp_path / "out", classifier)
+    cmd = seen[0]
+    assert "--split_tables" in cmd and "--n_workers" in cmd and "--threads" not in cmd
+    if classifier is None:
+        assert cmd[cmd.index("--birdnet") + 1] == "2.4"
+    else:
+        assert "--birdnet" not in cmd and cmd[cmd.index("--classifier") + 1] == classifier
+
+
 # --- a failed run is reported, not read as silence --------------------------------
 
 def test_a_failed_analyzer_run_is_printed_and_unscored(monkeypatch, tmp_path, capsys):

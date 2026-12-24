@@ -99,7 +99,7 @@ function drawHeardOverlay(host, ws) {
 }
 
 // Bracket colour per detector, the same values as the .cg-slot colours in app.css.
-const RAIL_HUE = { birds: "#5cc8e8", frogs: "#b98cf0", perch: "#e0913f" };
+const RAIL_HUE = { birds: "#5cc8e8", birdnet3: "#8ea8f5", frogs: "#b98cf0", perch: "#e0913f" };
 
 // Region rail under a clip's spectrogram: a seconds ruler, the scored-window bracket and one
 // bracket per cross-grid window.

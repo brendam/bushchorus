@@ -147,33 +147,46 @@ CLIP_N_MAX = 50
 
 # Display name of the model behind each detector. reviews.HUMAN_PROFILE is the detector for
 # species a reviewer adds. Its rows are in reviews.sqlite, and it has no detection store.
-DETECTOR_LABELS = {"birds": "BirdNET", "frogs": "VicFrogNET", "perch": "Perch",
-                   reviews.HUMAN_PROFILE: "Human"}
+DETECTOR_LABELS = {"birds": "BirdNET 2.4", "birdnet3": "BirdNET 3.0", "frogs": "VicFrogNET",
+                   "perch": "Perch", reviews.HUMAN_PROFILE: "Human"}
+
+
+def _floor(profile: dict) -> float:
+    """The lowest score a profile's detection store keeps."""
+    store = profile.get("store_min_conf")
+    return profile["min_conf"] if store is None else store
+
 
 def detector_tooltips(profiles: dict) -> dict:
     """Tooltip on each detector badge; the floors come from *profiles* (config.PROFILES)."""
-    return {
-        "birds": f"BirdNET — bird-call detector · score {profiles['birds']['min_conf']:g}–1.0",
+    tips = {
+        "birds": f"BirdNET 2.4 — bird-call detector · score {_floor(profiles['birds']):g}–1.0",
         "frogs": f"VicFrogNET — Victorian frog-call detector · score "
-                 f"{profiles['frogs']['min_conf']:g}–1.0",
+                 f"{_floor(profiles['frogs']):g}–1.0",
         "perch": "Perch, Google's multi-taxa classifier. Its score is a presence threshold "
                  "rather than a confidence, so no percentage is shown.",
         reviews.HUMAN_PROFILE: "Human: a species a reviewer added while listening to this "
                                "window. The verdict carries the certainty.",
     }
+    if "birdnet3" in profiles:
+        tips["birdnet3"] = (f"BirdNET 3.0 — newer BirdNET model: birds, and also frogs, "
+                            f"mammals and insects · score {_floor(profiles['birdnet3']):g}–1.0")
+    return tips
 
 
 DETECTOR_TOOLTIPS = detector_tooltips(config.PROFILES)
 
 # Detectors whose score is shown as a % confidence.
-CALIBRATED_PROFILES = {"birds", "frogs"}
+CALIBRATED_PROFILES = {"birds", "birdnet3", "frogs"}
 
 def detector_thresholds(profiles: dict) -> dict:
     """Window length and floor per detector, for the index page's thresholds panel. The floors
     come from *profiles* (config.PROFILES); the windows are config.GRID_GROUPS'."""
     text = {}
-    for name in ("birds", "frogs"):
-        floor = profiles[name]["min_conf"]
+    for name in ("birds", "birdnet3", "frogs"):
+        if name not in profiles:
+            continue
+        floor = _floor(profiles[name])
         text[name] = {"window": "3 s", "floor": f"keeps windows scoring ≥ {floor:.2f}",
                       "shown": f"shown as a {round(floor * 100)}–100% confidence"}
     store_floor = profiles["perch"]["store_min_conf"]
@@ -434,7 +447,8 @@ def _pool_estimate(pool: order.PoolState) -> dict | None:
             "run": est.run, "run_good": est.run_good, "verified": est.verified,
             "unverified": est.unverified, "known_beyond": est.verified - est.run,
             "pct_uncertain": counts["uncertain"] / est.verified if est.verified else 0.0,
-            "finished": pool.plan.finished,
+            "finished": pool.plan.finished, "stage": pool.plan.stage,
+            "more_needed": pool.plan.more_needed,
             "strata": {k: {"good": g, "verified": n, "rate": (g / n) if n else None}
                        for k, (g, n) in pool.strata_rates().items()}}
 
@@ -711,13 +725,17 @@ def _mark_in_sample(clips: list[dict], cls: str, state: order.ClassState,
 
 
 def _collapse_pairs(cands: list[dict], n: int | None = None) -> list[dict]:
-    """*cands* less every detection that is an own line on another: the same species in
-    an overlapping window by a detector on the other grid with the longer window. With
-    *n*, the first *n* kept, a line judged against those alone, so a page is full before
-    the order runs on."""
+    """The cards for one species' detections (*cands*), the first *n* when given. A detection
+    that another card shows as a verdict line gets no card. On one grid the card goes to the
+    detector listed first in config.GRID_GROUPS, and across grids to the longer window."""
     cross: dict[str, set[str]] = {}
 
     def covers(host: dict, line: dict) -> bool:
+        gid = settings.grid_of(host["detector"])
+        if gid is not None and gid == settings.grid_of(line["detector"]):
+            rank = config.GRID_GROUPS[gid].index
+            return (rank(host["detector"]) < rank(line["detector"])
+                    and reviews.start_ms(host["start_s"]) == reviews.start_ms(line["start_s"]))
         hw, lw = settings.window_s(host["detector"]), settings.window_s(line["detector"])
         if hw is None or lw is None or hw <= lw:
             return False
@@ -782,11 +800,9 @@ def _enrich_clip(c, det, human_by_window, store_con):
         grid_prof = c.get("source_profile") or settings.DEFAULT_PROFILE
     else:
         grid_prof = cdet
-    # Other species in this window from the same grid's detectors, and overlapping windows
-    # from detectors on the other grid, each with its stored verdict.
-    co_species = db.same_window_co_species(
+    # Both queries return the clip's own species too. own_lines takes it out below.
+    same_grid = db.same_window_co_species(
         grid_prof, c["deployment_id"], c["file"], c["start_s"], c["end_s"],
-        exclude_scientific=c["scientific_name"],
         cons={p: store_con(p)
               for p in settings.grid_group_for(grid_prof)})
     cross_grid = db.cross_grid_overlaps(
@@ -813,7 +829,10 @@ def _enrich_clip(c, det, human_by_window, store_con):
     # species is split out, so an own line and a cross-grid row from one window share a slot.
     db.assign_cross_grid_windows(cross_grid)
     own_sci = db.canonical_sci(c["scientific_name"])
-    own_lines = [o for o in cross_grid if o["scientific_name"] == own_sci]
+    own_lines = [{**o, "same_grid": True, "fully_contained": True} for o in same_grid
+                 if o["scientific_name"] == own_sci and o["source_profile"] != cdet]
+    own_lines += [o for o in cross_grid if o["scientific_name"] == own_sci]
+    co_species = [o for o in same_grid if o["scientific_name"] != own_sci]
     cross_grid = [o for o in cross_grid if o["scientific_name"] != own_sci]
     return {**c, "source_profile": cdet,
             "own_lines": own_lines, "co_species": co_species,
@@ -1055,9 +1074,9 @@ def species_page(request: Request, common_name: str,
         cands, pagination = _paginate(_collapse_pairs(pool), n, page, after, before)
     elif rule == "random":
         dets = [draw_from] if draw_from else class_dets
-        # Twice the page from the order, since a window two detectors flagged is two
-        # consecutive clips of it and one card.
-        cands, more_needed, estimated = _order_clips(state, class_pool, canon, dets, 2 * n)
+        # Clips from several detectors can collapse into one card, so len(dets) * n are drawn for n.
+        cands, more_needed, estimated = _order_clips(state, class_pool, canon, dets,
+                                                     len(dets) * n)
         cands = _collapse_pairs(cands, n)
         cands, relisten_key = _relisten_slot(state, class_pool, canon, dets, cands, n)
     else:
@@ -1173,16 +1192,21 @@ def _relabels_for_display() -> list[dict[str, str]]:
     return out
 
 
-def _detector_roles() -> list[tuple[str, str]]:
+DETECTOR_SOURCES = {"birds": "birdnet", "birdnet3": "birdnet3", "frogs": "vicfrognet",
+                    "perch": "perch"}
+
+
+def _detector_roles() -> list[tuple[str, str, str]]:
     """Every detector with a store, whatever class the reader arrived on, each with the
-    classes it serves. The all-class detector sorts last."""
+    classes it serves and its source id. The all-class detectors sort last."""
     roles: dict[str, list[str]] = {}
     for c in settings.CLASSES:
         for prof in settings.class_detectors(c):
             roles.setdefault(prof, []).append(settings.CLASS_LABELS[c].lower())
     return sorted(
         ((DETECTOR_LABELS.get(p, p),
-          "every class" if len(cs) == len(settings.CLASSES) else ", ".join(cs))
+          "every class" if len(cs) == len(settings.CLASSES) else ", ".join(cs),
+          DETECTOR_SOURCES.get(p, ""))
          for p, cs in roles.items()),
         key=lambda t: (t[1] == "every class", t[0]))
 

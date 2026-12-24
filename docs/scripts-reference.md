@@ -31,10 +31,10 @@ cd bushchorus
 
 The words and value forms the entries use:
 
-- A **detector profile** is `birds` (BirdNET), `frogs` (VicFrogNET) or `perch` (Perch 2.0).
-  `--profile NAME` takes one detector profile and defaults to `birds`. `run_all.py` takes
-  several with `--profiles`, and `step11_reconcile_reviews.py` takes `--profile` once per
-  detector profile and defaults to all of them.
+- A **detector profile** is `birds` (BirdNET 2.4), `frogs` (VicFrogNET), `birdnet3` (BirdNET
+  3.0) or `perch` (Perch 2.0). `--profile NAME` takes one detector profile and defaults to
+  `birds`. `run_all.py` takes several with `--profiles`, and `step11_reconcile_reviews.py`
+  takes `--profile` once per detector profile and defaults to all of them.
 - A **site profile** is the file `local/profiles/<site>.toml`. `perch_build_allowlist.py` and
   `build_species_class.py` take one with `--site-profile SITE`.
 - An `ID` is a deployment id, `<site>/<location>`. Several ids are separated by spaces.
@@ -77,7 +77,7 @@ class in `unmatched_names.txt` beside it. The position, radii and sources come f
 profile. What the sources and settings mean is in the data organisation guide's section
 [The species list for Perch](data-organization.md#the-species-list-for-perch). Without the list, a `perch` run keeps every one of Perch's species
 and the results are very noisy. Perch's settings and confidence floors are in the environment
-guide's [Perch 2.0](environment.md#perch-20-third-detector) section.
+guide's [Perch 2.0](environment.md#perch-20) section.
 
 This builds the list from a site profile:
 
@@ -126,7 +126,9 @@ the per-species steps:
 python scripts/run_all.py --profiles birds --deps <site>/<location> --no-resources
 ```
 
-- `--profiles NAME …` — the detector profiles to run, separated by spaces (default: all three).
+- `--profiles NAME …` — the detector profiles to run, separated by spaces (default: all four).
+- `--files-of NAME` — analyse only the recordings that this detector profile has results for.
+  Name the detectors to run with `--profiles` as well, because `perch` does not take it.
 - `--deps ID …` — the deployments to analyse (default: every deployment not marked `skip`).
 - `--threads N` — analyser threads, passed to `step02_run_birdnet.py` (default 8).
 - `--no-resources` — skip the per-species steps: `step07_vicfrognet_reference_clips.py`,
@@ -156,16 +158,17 @@ floor; `run_all.py` has no option for it.
 ### `build_species_class.py`
 
 Writes `local/models/perch/species_class.csv`, the class (`bird`, `frog`, `mammal` or `other`)
-of every species in the three detection stores. The review app sorts species into its class
-tabs from this file and shows a species the file lacks under `other`, and
+of every species in the four detection stores. The review app sorts species into its class tabs
+from this file and shows a species the file lacks under `other`, and
 `step06_reference_calls.py` reads it for `--audition` and `--skip-covered`. `run_all.py` does
 not run it: run it after a run, so the tabs hold every species. A species listed in
 `models/perch/class_overrides.csv` takes the class given there.
 
 Frogs come from the VicFrogNET labels and the `frogs` detection store, birds from the BirdNET
-labels and the `birds` detection store, and mammals from `models/perch/au_feral_canids.txt`
-and Atlas of Living Australia records around a position. Every run prints the count in each
-class and the species that fell to `other`.
+labels and the `birds` detection store, and mammals from `models/perch/au_feral_canids.txt` and
+Atlas of Living Australia records around a position. A species in none of these takes the class
+BirdNET 3.0's label list gives it, once BirdNET 3.0 has been run. Every run prints the count in
+each class and the species that fell to `other`.
 
 This builds the file around a site profile's position:
 
@@ -197,9 +200,11 @@ python scripts/step02_run_birdnet.py --dep <site>/<location> --profile birds
   deployment not marked `skip`. A deployment marked `skip` that `--dep` names is left out.
 - `--profile NAME`
 - `--min_conf F` — the confidence floor the results are written at (default: 0.5 for `birds`
-  and `frogs`, 0.99 for `perch`).
+  and `frogs`, 0.25 for `birdnet3`, 0.99 for `perch`).
 - `--threads N` — BirdNET analyser threads (default 8). The `perch` detector profile does not
   use it.
+- `--files-of NAME` — analyse only the recordings that this detector profile has results for.
+  The `perch` detector profile does not take it.
 
 Re-running: a WAV that already has a results CSV is skipped. To analyse it again, delete its
 results CSV, then rebuild the results and reports with `step03_aggregate.py` and
@@ -223,9 +228,9 @@ python scripts/step03_aggregate.py --profile birds
 ```
 
 - `--profile NAME`
-- `--min_conf F` — drop detections below this confidence (default: 0.999 for `perch`, above
-  the 0.99 `step02_run_birdnet.py` writes at, which the environment guide's
-  [Perch 2.0](environment.md#perch-20-third-detector) section explains; no floor for `birds` and `frogs`).
+- `--min_conf F` — drop detections below this confidence (default: 0.5 for `birdnet3`; 0.999
+  for `perch`, above the 0.99 `step02_run_birdnet.py` writes at, which the environment guide's
+  [Perch 2.0](environment.md#perch-20) section explains; no floor for `birds` and `frogs`).
 
 ### `step05_report.py`
 

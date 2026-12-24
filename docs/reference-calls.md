@@ -30,13 +30,12 @@ The rest of this guide:
 - [The repertoire survey](#how-many-clips-a-species-needs-the-repertoire-survey): how many clips a species needs.
 - [File layouts](#file-layouts): the columns of every file the steps write.
 
-`run_all.py` runs the four fetch steps for each detector profile (`birds`, `frogs` or
-`perch`), step 7 for `frogs` only, and `--no-resources` skips them: see the
+`run_all.py` runs the four fetch steps for each detector profile (`birds`, `frogs`,
+`birdnet3` or `perch`), step 7 for `frogs` only, and `--no-resources` skips them: see the
 pipeline guide's [Stages](pipeline.md#stages) section.
 
 Paths in this guide are relative to the `bushchorus/` folder. The files named here under
-`models/perch/` and `local/models/perch/` apply to every detector profile: `birds`, `frogs` and
-`perch`.
+`models/perch/` and `local/models/perch/` apply to every detector profile.
 
 Each species has one folder, `local/clips/<profile>/<species>/`, where `<species>` is its
 scientific name with `_` for each space (`Genus_species`). The files in it are listed in the
@@ -86,7 +85,9 @@ passed the [audio check](#the-audio-check). Other files in the folder stay.
 
 Where the online sources hold a species under another scientific name,
 `models/perch/name_aliases.csv` (columns `perch_name,search_name`) gives the name to search
-with. Add a row when a species you detect finds no recording under its own name.
+with. Add a row when a species you detect finds no recording under its own name. The list
+covers only species reported at the project's own sites (the detectors guide's
+[Species names](detectors.md#species-names) section).
 
 ### Where the recordings come from
 
@@ -171,27 +172,33 @@ python scripts/step06_reference_calls.py --profile birds --species "<scientific 
 ```
 
 The detector is chosen by the species' class in `local/models/perch/species_class.csv`: BirdNET
-for a bird, VicFrogNET for a frog, Perch for a mammal or `other` (which needs the Perch
-packages installed). A species with no class there is scored by BirdNET and VicFrogNET
-together. A candidate's score is the detector's highest score for the species in any window of
-the whole recording. A candidate passes at 0.5 or above, or at 0.999 when Perch is the
-detector. A candidate the detector could not score, such as a recording shorter than Perch's
-5 s window, scores 0.
+2.4 for a bird, VicFrogNET for a frog, Perch for a mammal or `other` (which needs the Perch
+packages installed). A species with no class there is scored by BirdNET 2.4 and VicFrogNET
+together. BirdNET 3.0 is not used for this. A candidate's score is the detector's highest score
+for the species in any window of the whole recording. A candidate passes at 0.5 or above, or at
+0.999 when Perch is the detector. A candidate the detector could not score, such as a recording
+shorter than Perch's 5 s window, scores 0.
 
 When enough candidates pass, the clips are chosen from those, by the same three passes.
 Otherwise every passing candidate is taken and the remaining places go to the others.
 
 ### Species another detector profile already covers
 
-For a bird or a frog the species page plays reference clips from the `birds` or `frogs` folder
-before the `perch` folder when that detector has detections of the species in view. A `perch`
-clip of a species those folders hold is played in two places only: on a species page
-where Perch alone has detections in view, and in the reference popup opened from a Perch
-detection, which looks in the `perch` folder first. `run_all.py` fetches them anyway. To leave
-them out, run the fetch for `perch` yourself with `--skip-covered`.
+A species page plays the reference clips of one detector profile: the first in this order that
+has detections of the species in view.
+
+1. `birds` for a bird, or `frogs` for a frog
+2. `perch`
+3. `birdnet3`
+
+So when an earlier detector profile has clips of a species, a later one's clips of it are
+played in two places only: on a species page where no earlier detector has detections in view,
+and in the reference popup opened from the later detector's own detection. `run_all.py` fetches
+them anyway. To leave them out, run the fetch yourself with `--skip-covered`, for `perch` or
+`birdnet3`.
 
 ```bash
-python scripts/step06_reference_calls.py --profile perch --skip-covered
+python scripts/step06_reference_calls.py --profile birdnet3 --skip-covered
 ```
 
 ### Reviewer verdicts
@@ -586,7 +593,7 @@ candidate per detector. Its columns:
 | `search_name` | The name sent to the source, which matches the raw response file |
 | `source`, `id` | The candidate |
 | `rank` | Its position in the ranked list given to the audition, from 1 |
-| `detector` | `BirdNET`, `Perch`, or the frog model's file name without its extension |
+| `detector` | `BirdNET` (BirdNET 2.4), `Perch`, or the frog model's file name without its extension |
 | `score` | That detector's highest score for the species in the recording |
 | `floor` | The pass score in force, `0.5` or `0.999` |
 | `heard` | `yes` when the candidate's highest score from any detector reached the pass score |

@@ -35,14 +35,13 @@ CSV_HEADER = ["Start (s)", "End (s)", "Scientific name", "Common name",
 
 @functools.lru_cache(maxsize=1)
 def scientific_to_common() -> dict[str, str]:
-    """Scientific-to-common name map from the label file bundled with birdnet_analyzer."""
-    import birdnet_analyzer
-    pkg = Path(birdnet_analyzer.__file__).parent
-    hits = sorted(pkg.glob("checkpoints/**/BirdNET_GLOBAL_*_Labels.txt"))
+    """Scientific-to-common name map from BirdNET 2.4's US-English label file."""
+    import species_list_sources
+    path = species_list_sources.birdnet24_labels_path()
     mapping: dict[str, str] = {}
-    if not hits:
+    if path is None:
         return mapping
-    with hits[0].open() as f:
+    with path.open(encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if "_" in line:

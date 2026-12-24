@@ -33,7 +33,8 @@ def cross_named_stores(tmp_path, monkeypatch):
         p = tmp_path / f"{prof}.sqlite"
         _build_mg_store(p, r)
         paths[prof] = p
-    monkeypatch.setattr(settings.config, "db_path", lambda profile: paths[profile])
+    monkeypatch.setattr(settings.config, "db_path",
+                        lambda profile: paths.get(profile, tmp_path / f"no-{profile}.sqlite"))
     cls_csv = tmp_path / "species_class.csv"
     cls_csv.write_text("scientific_name,class\n"
                        f"{CRINIA},frog\nGymnorhina tibicen,bird\n")

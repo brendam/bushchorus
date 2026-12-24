@@ -116,12 +116,19 @@ def _find_frog_classifier() -> Path:
     return d / "VicFrogNET_Model_FP32.tflite"
 
 
-# One profile per detector. `min_conf` is the floor the raw CSVs are written at.
-# `store_min_conf` is an optional stricter floor step03_aggregate applies to the detection
-# store, and None keeps every raw row. `use_geo` passes location and week to the range filter.
+# The detector profiles, each one detector's settings. `model` is the BirdNET version, read when
+# `classifier` is None. `min_conf` is the confidence floor of the raw results CSVs.
+# `store_min_conf` is the floor step03_aggregate applies to the detection store, and None keeps
+# every raw row. `use_geo` passes the deployment's position to BirdNET's range filter. `use_week`,
+# read when `use_geo` is True, adds the folder's midpoint week. Without it the filter uses its
+# list for the whole year.
 PROFILES = {
-    "birds": {"classifier": None,                    # built-in BirdNET model
-              "min_conf": MIN_CONF, "store_min_conf": None, "use_geo": True},
+    "birds": {"classifier": None, "model": "2.4",    # built-in BirdNET model
+              "min_conf": MIN_CONF, "store_min_conf": None, "use_geo": True, "use_week": True},
+    "birdnet3": {"classifier": None, "model": "3.0",
+                 "min_conf": _env_float("BUSHCHORUS_BIRDNET3_MIN_CONF", 0.25),
+                 "store_min_conf": _env_float("BUSHCHORUS_BIRDNET3_STORE_MIN_CONF", 0.5),
+                 "use_geo": True, "use_week": False},
     "frogs": {"classifier": _find_frog_classifier(),  # VicFrogNET custom head
               "min_conf": MIN_CONF, "store_min_conf": None, "use_geo": False},
     # Perch 2.0: the "perch" classifier value routes step02_run_birdnet.py to perch_infer.py.
@@ -140,7 +147,7 @@ DEFAULT_PROFILE = "birds"
 # Profiles grouped by analysis-window length. Profiles in one group share window
 # boundaries, so their detections in one window are reviewed together.
 GRID_GROUPS = {
-    "3s": ("birds", "frogs"),
+    "3s": ("birds", "frogs", "birdnet3"),
     "5s": ("perch",),
 }
 
@@ -172,10 +179,10 @@ CLASS_LABELS = {"bird": "Birds", "frog": "Frogs", "mammal": "Mammals", "other": 
 # Detector profiles serving each class, in priority order: the first is the profile
 # whose clips/<profile>/ folder the app builds a species' clip and reference URLs from.
 CLASS_DETECTORS = {
-    "bird":   ("birds", "perch"),
-    "frog":   ("frogs", "perch"),
-    "mammal": ("perch",),
-    "other":  ("perch",),
+    "bird":   ("birds", "perch", "birdnet3"),
+    "frog":   ("frogs", "perch", "birdnet3"),
+    "mammal": ("perch", "birdnet3"),
+    "other":  ("perch", "birdnet3"),
 }
 
 

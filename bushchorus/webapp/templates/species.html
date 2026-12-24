@@ -271,7 +271,7 @@
          data-clip-src="/audio/clip?profile={{ c.source_profile }}&common_name={{ detail.common_name|urlencode }}&deployment_id={{ c.deployment_id|urlencode }}&file={{ c.file|urlencode }}&start_s={{ c.start_s }}&end_s={{ c.end_s }}&scientific_name={{ c.scientific_name|urlencode }}"></div>
     {# Filled by drawRail() in spectrogram.js when the player is ready. has-cross marks the
        cards whose corow crossgrid rows the rail draws brackets for. #}
-    <div class="spec-rail{{ ' has-cross' if c.own_lines or c.cross_grid }}"></div>
+    <div class="spec-rail{{ ' has-cross' if c.cross_grid or c.own_lines|rejectattr('same_grid')|list }}"></div>
     {# The clip's own verdict line. Only calibrated_profiles show a score, since Perch's stored
        scores are all at least 0.999 and would read 100%. #}
     {# The clip's link, remarks mark and history toggle. Rendered once per card, at the end of
@@ -298,11 +298,11 @@
       </span>
     </div>
     {% if c.own_lines %}
-    {# The clip's species by the other grid's detectors, one line per overlapping window, each
-       its own review. #}
+    {# The clip's species by the other detectors, each line its own review. drawRail() in
+       spectrogram.js draws a bracket for the windows of .corow.crossgrid rows only. #}
     <div class="own-lines">
       {% for o in c.own_lines %}
-      <div class="corow crossgrid own {{ 'contained' if o.fully_contained else 'uncontained' }}"
+      <div class="corow{{ '' if o.same_grid else ' crossgrid' }} own {{ 'contained' if o.fully_contained else 'uncontained' }}"
            data-profile="{{ o.source_profile }}"
            data-deployment="{{ c.deployment_id }}" data-file="{{ c.file }}"
            data-start="{{ o.start_s }}" data-end="{{ o.end_s }}"

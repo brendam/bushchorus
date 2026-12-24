@@ -1,0 +1,44 @@
+name: Install
+
+on:
+  schedule:
+    - cron: "17 18 * * 0"
+  push:
+    branches: [main]
+    paths:
+      - docs/getting-started.md
+      - bushchorus/config.py
+      - bushchorus/scripts/step02_run_birdnet.py
+      - .github/workflows/install.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  getting-started:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - name: Run the getting-started guide's install line
+        run: |
+          line=$(grep -m1 '^pip install birdnet-analyzer' docs/getting-started.md)
+          echo "$line"
+          bash -c "$line"
+      - name: Write a 9-second recording for the example deployment
+        run: |
+          ffmpeg -loglevel error -f lavfi -i "anoisesrc=d=9:r=48000:a=0.05" -ac 1 -c:a pcm_s16le \
+            data/example-site/example-location/20260101_060000.WAV
+      - name: Analyse it with BirdNET 2.4 and BirdNET 3.0
+        working-directory: bushchorus
+        run: |
+          for profile in birds birdnet3; do
+            python scripts/step02_run_birdnet.py --all --profile "$profile"
+            find local/results/"$profile"/raw -name '20260101_060000*.results.csv' | grep .
+          done

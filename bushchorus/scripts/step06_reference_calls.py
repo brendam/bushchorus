@@ -91,7 +91,7 @@ def xeno_canto_reference(scientific_name: str, *, raw_dir: Path | None = None):
     match = _fetch_raw(f"{GBIF}/species/match?name={urllib.parse.quote(scientific_name)}",
                        raw_dir, scientific_name, "gbif-match")
     key = match.get("usageKey")
-    if not key:
+    if not key or match.get("matchType") == "HIGHERRANK":
         return None
     candidates = []
     scopes = ([(config.COUNTRY_CODE, f"&country={config.COUNTRY_CODE}")]

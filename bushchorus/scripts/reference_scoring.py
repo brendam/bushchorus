@@ -35,13 +35,15 @@ def audio_duration(path: Path) -> float | None:
 
 def _analyze(indir: Path, outdir: Path, classifier: str | None) -> None:
     """Run the BirdNET analyzer over *indir* at min_conf 0, writing CSVs to *outdir*.
-    *classifier* is a custom classifier path, or None for BirdNET. No location filter:
-    a reference recording can come from anywhere."""
+    *classifier* is a custom classifier path, or None for the BirdNET 2.4 model. No location
+    filter: a reference recording can come from anywhere."""
     cmd = [sys.executable, "-m", "birdnet_analyzer.analyze", str(indir),
-           "--output", str(outdir), "--rtype", "csv", "--min_conf", "0.0",
-           "--threads", "4"]
+           "--output", str(outdir), "--rtype", "csv", "--split_tables", "--min_conf", "0.0",
+           "--n_workers", "4"]
     if classifier:
         cmd += ["--classifier", str(classifier)]
+    else:
+        cmd += ["--birdnet", "2.4"]
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                    text=True)
 

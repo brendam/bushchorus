@@ -45,9 +45,12 @@ This guide is for anyone adding to or changing a guide in this folder.
 
 ## Terms
 
-- "detector profile" (`birds`, `frogs`, `perch`) and "site profile" (`profiles/<site>.toml`),
-  never bare "profile". The `--profile` flag names a detector profile; the site side is
-  `--site-profile`.
+- "detector profile" (`birds`, `frogs`, `birdnet3`, `perch`) and "site profile"
+  (`profiles/<site>.toml`), never bare "profile". The `--profile` flag names a detector
+  profile; the site side is `--site-profile`.
+- The models are "BirdNET 2.4" and "BirdNET 3.0", without a "v". Use "BirdNET" alone only for
+  what both share. A table of detectors gives the model first and the detector profile beside
+  it.
 - "site" is a property or reserve. "location" is one place within it where a recorder sits, and
   its folder's name. "deployment" is a location's folder and its settings entry, holding every
   visit's recordings. None of the three means one recorder out for one period.

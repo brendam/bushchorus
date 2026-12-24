@@ -19,9 +19,18 @@ Canis lupus,Grey Wolf
 # Frog names in local use where ALA's name differs.
 Limnodynastes dumerilii,Pobblebonk
 Litoria verreauxii,Whistling Tree Frog
+Rawlinsonia verreauxii,Whistling Tree Frog
+Rawlinsonia ewingii,Brown Tree Frog
+Pengilleyia peronii,Peron's Tree Frog
+Drymomantis fallax,Eastern Dwarf Tree Frog
+Neobatrachus sudellae,Sudell's Frog
 # The canonical name of a relabel row in synonyms.csv. Without it the relabelled store's own
 # common name can show for the merged species.
 Acanthiza pusilla,Brown Thornbill
+# BirdNET 3.0 has other common names for these species.
+Cacomantis variolosus,Brush Cuckoo
+Falcunculus frontatus,Crested Shrike-tit
+Ninox boobook,Southern Boobook
 # BirdLife Australia names, generated from the status=apply rows of common_names_au.csv.
 Acrocephalus australis,Australian Reed-Warbler
 Anas gracilis,Grey Teal

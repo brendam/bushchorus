@@ -36,11 +36,11 @@ review app installation guide's [Configuration](review-app-install.md#configurat
 - **Scope** and **class:** the two menus at the top of every page (see the review app user
   guide's [Pages and scopes](review-app-user.md#pages-and-scopes) section). The scope is the set of deployments included, and the
   class decides which detectors are read.
-- **Window grid:** BirdNET and VicFrogNET score 3 s windows and Perch scores 5 s windows (see
-  the detectors guide's [Analysis windows & grids](detectors.md#analysis-windows--grids) section). A **cross-grid row** is a detection
-  from the detector with the other window length, listed under a clip it overlaps. A
-  **same-window row** is another species found in exactly the clip's window (see the review app
-  guide's [Multi-species clip review](review-app-user.md#multi-species-clip-review) section).
+- **Window grid:** both BirdNET models and VicFrogNET score 3 s windows and Perch scores 5 s
+  windows (see the detectors guide's [Analysis windows & grids](detectors.md#analysis-windows--grids) section). A **cross-grid row** is
+  a detection from a detector with the other window length, listed under a clip it overlaps.
+  A **same-window row** is another species found in exactly the clip's window (see the review
+  app guide's [Multi-species clip review](review-app-user.md#multi-species-clip-review) section).
 - **Verdict:** a reviewer's decision on one detection: accept, likely, uncertain or reject. A
   fifth button clears a verdict. A verdict is recorded for one detector: the clip's own, or
   the row's own when it is made on a row under a clip.
@@ -79,7 +79,7 @@ not estimated.
 6. **Stop when the progress row reads Finished** for the detector you will report, or go
    on: every further verdict improves the accuracy of the precision estimate.
 
-![The same clip with its other-species rows open: the clip's own BirdNET line starting with the species name, the Perch row for the same species carrying the counts tag, and under "5 other species in this window" three Perch rows, one without the counts tag and two with it, a Laughing Kookaburra row a reviewer added, with the Human badge and accept pressed, and an Eastern Yellow Robin row struck through and tagged withdrawn after a reject, each with its own verdict buttons, and the add species button.](images/review-app/04-multi-species.png)
+![The same clip with its other-species rows open: the clip's own BirdNET 2.4 line starting with the species name, the BirdNET 3.0 and Perch rows for the same species carrying the counts tag, and under "5 other species in this window" three Perch rows, one without the counts tag and two with it, a Laughing Kookaburra row a reviewer added, with the Human badge and accept pressed, and an Eastern Yellow Robin row struck through and tagged withdrawn after a reject, each with its own verdict buttons, and the add species button.](images/review-app/04-multi-species.png)
 
 The verdict that is counted is the clip's current one, so a verdict can be corrected later.
 Clearing a verdict on a clip inside the run reopens the run at that clip.
@@ -107,8 +107,10 @@ Each detection has a random number between 0 and 1, fixed once:
 
 Random serves the first clips of the order that have no verdict, within the number of clips
 the pool needs. **draw from** chooses one detector's order, or every detector's interleaved by
-number; where two detectors share a number they are served as one clip, the longer window
-with the shorter as a verdict line on it, each line its own detector's review. A clip with a
+number. Where two detectors share a number they are served as one clip with a verdict line for
+each, and each line is its own detector's review. The clip is the longer of the two windows.
+When BirdNET 2.4 and BirdNET 3.0 found the species in the same window, it is BirdNET 2.4's clip
+with BirdNET 3.0's verdict line on it. A clip with a
 verdict that the order reaches is skipped: it is already known.
 
 Because inclusion depends only on the number, the mode a verdict was made in, the row it was

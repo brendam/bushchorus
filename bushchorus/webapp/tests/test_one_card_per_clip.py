@@ -42,7 +42,8 @@ def stores(tmp_path, monkeypatch, review_dir, neutral_deployments):
                         "scientific_name": MAGPIE, "common_name": "Australian Magpie",
                         "confidence": c} for (f, s, e, c) in rows])
         paths[prof] = p
-    monkeypatch.setattr(config, "db_path", lambda profile: paths[profile])
+    monkeypatch.setattr(config, "db_path",
+                        lambda profile: paths.get(profile, tmp_path / f"no-{profile}.sqlite"))
     cls_csv = tmp_path / "species_class.csv"
     cls_csv.write_text(f"scientific_name,class\n{MAGPIE},bird\n")
     monkeypatch.setattr(config, "species_class_path", lambda: cls_csv)
@@ -213,3 +214,47 @@ def test_a_clip_link_to_the_line_opens_its_card(client):
     html = client.get(f"{PAGE}&mode=all&clip=f1.WAV@0.0").text
     assert _cards(html) == [("perch", "0.0")]
     assert len(_own_lines(html, "0.0")) == 2
+
+
+# --- Two detectors on one grid ----------------------------------------------------
+
+@pytest.fixture
+def both_birdnets(stores, tmp_path):
+    """A birdnet3 store sharing the birds windows at 0 and 30 s, with its own at 60 s."""
+    stores["birdnet3"] = tmp_path / "birdnet3.sqlite"
+    make_store(stores["birdnet3"], [
+        {"deployment_id": LOC_1, "file": "f1.WAV", "start_s": s, "end_s": s + 3.0,
+         "scientific_name": MAGPIE, "common_name": "Australian Magpie", "confidence": 0.8}
+        for s in (0.0, 30.0, 60.0)])
+
+
+def test_one_window_by_two_detectors_of_a_grid_is_one_card(both_birdnets, client):
+    for mode in ("all", "random"):
+        html = client.get(f"{PAGE}&mode={mode}&n=20").text
+        assert sorted(_cards(html)) == [("birdnet3", "60.0"), ("birds", "30.0"),
+                                        ("perch", "0.0")]
+        card = _cut(r'<article class="clip"[^>]*data-start="30.0".*?</article>', html)
+        assert re.findall(r'class="(corow own \w+)"\s+data-profile="([^"]+)"', card) == \
+            [("corow own contained", "birdnet3")]
+        assert 'class="spec-rail"' in card
+        assert "other species in this window" not in card
+        # The Perch card has a line for each detection in a 3 s window it overlaps.
+        assert {(p, s) for _, p, s in _own_lines(html, "0.0")} == \
+            {("birds", "0.0"), ("birds", "3.0"), ("birdnet3", "0.0")}
+
+
+def test_each_birdnet_line_keeps_its_own_review(both_birdnets, client):
+    _save(client, "birds", 30.0, 33.0, 0.60, "accept")
+    # The BirdNET 3.0 detection is still unverified, so it is the card and birds its line.
+    html = client.get(f"{PAGE}&mode=random&n=20").text
+    assert ("birdnet3", "30.0") in _cards(html)
+    card = _cut(r'<article class="clip"[^>]*data-start="30.0".*?</article>', html)
+    line = _cut(r'class="corow own contained"\s+data-profile="birds".*?</div>\s*</div>', card)
+    assert 'class="verdict v-accept on"' in line
+
+
+def test_a_detectors_own_mode_keeps_its_card(both_birdnets, client):
+    html = client.get(f"{PAGE}&mode=random:birdnet3&n=20").text
+    assert {p for p, _ in _cards(html)} == {"birdnet3"}
+    card = _cut(r'<article class="clip"[^>]*data-start="30.0".*?</article>', html)
+    assert 'class="corow own contained"\n           data-profile="birds"' in card

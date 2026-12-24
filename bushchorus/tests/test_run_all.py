@@ -51,6 +51,15 @@ def test_each_profile_runs_analysis_results_and_report_then_one_reconcile(steps,
     assert all(i in steps[0][1] for i in ids)
 
 
+def test_files_of_reaches_each_profile_s_analysis(steps, monkeypatch):
+    monkeypatch.setattr(config, "classifier_file_missing", lambda prof: False)
+    _main(monkeypatch, "--profiles", "birdnet3", "frogs", "--files-of", "birds",
+          "--no-resources")
+    step02 = [a for s, a in steps if s == "step02_run_birdnet.py"]
+    assert len(step02) == 2
+    assert all(a[a.index("--files-of") + 1] == "birds" for a in step02)
+
+
 def test_a_profile_whose_classifier_file_is_missing_is_skipped(steps, monkeypatch, capsys):
     monkeypatch.setattr(config, "classifier_file_missing",
                         lambda prof: prof is config.get_profile("frogs"))

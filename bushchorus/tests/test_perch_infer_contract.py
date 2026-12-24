@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import csv
-import sys
-import types
 from pathlib import Path
 
 import pandas as pd
@@ -82,25 +80,23 @@ def test_load_allowlist_empty_file_returns_none(tmp_path):
 
 @pytest.fixture
 def labels_dir(monkeypatch, tmp_path):
-    """The label-file directory of a stand-in birdnet_analyzer package.
+    """The BirdNET 2.4 label directory of a stand-in birdnet model folder.
     The scientific_to_common() cache is cleared before and after the test."""
-    pkg = tmp_path / "birdnet_analyzer"
-    checkpoint = pkg / "checkpoints" / "V2.4"
-    checkpoint.mkdir(parents=True)
-    mod = types.ModuleType("birdnet_analyzer")
-    mod.__file__ = str(pkg / "__init__.py")
-    monkeypatch.setitem(sys.modules, "birdnet_analyzer", mod)
+    monkeypatch.setenv("BIRDNET_APP_DATA", str(tmp_path / "birdnet"))
+    labels = tmp_path / "birdnet" / "acoustic-models" / "v2.4" / "tf" / "labels"
+    labels.mkdir(parents=True)
     pi.scientific_to_common.cache_clear()
-    yield checkpoint
+    yield labels
     pi.scientific_to_common.cache_clear()
 
 
 def test_scientific_to_common_splits_each_label_at_the_first_underscore(labels_dir):
-    (labels_dir / "BirdNET_GLOBAL_6K_V2.4_Labels.txt").write_text(
+    (labels_dir / "en_us.txt").write_text(
         "Cacatua galerita_Sulphur-crested Cockatoo\n"
         "Engine\n"
         "\n"
-        "  Genus species_Name_with_underscore  \n")
+        "  Genus species_Name_with_underscore  \n", encoding="utf-8")
+    (labels_dir / "en_uk.txt").write_text("Cacatua galerita_Wrong Cockatoo\n")
     assert pi.scientific_to_common() == {
         "Cacatua galerita": "Sulphur-crested Cockatoo",
         "Genus species": "Name_with_underscore"}

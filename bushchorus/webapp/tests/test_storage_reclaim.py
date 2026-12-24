@@ -16,6 +16,7 @@ def _state(monkeypatch, mapping):
         row.setdefault("on_disk_mb", 1000.0)
         row.setdefault("file_count", 10)
         row.setdefault("nas_file_count", 10)
+        row.setdefault("nas_configured", True)
         row.setdefault("local_path", f"/local/{dep['id']}")
         row["id"] = dep["id"]
         return row
@@ -106,3 +107,11 @@ def test_unknown_nas_is_blocked_not_reclaimable(monkeypatch):
     reason = out["blocked"][0]["reason"].lower()
     assert "unreadable" in reason
     assert "no nas mirror" not in reason
+
+
+def test_reclaimable_reports_no_mirror_when_no_nas_is_set(monkeypatch):
+    _state(monkeypatch, {LOC_1: {"state": "local", "on_nas": None,
+                                 "nas_configured": False}})
+    r = storage.reclaimable([{"deployment_id": LOC_1, "signed_off": True}])
+    assert r["items"] == []
+    assert "no NAS mirror" in r["blocked"][0]["reason"]

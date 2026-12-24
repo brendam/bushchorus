@@ -8,11 +8,10 @@ or `ad-hoc` (anything else, such as a phone).
 
 ## Adding recordings that are not from an AudioMoth
 
-1. **Make WAV files.** The inventory and Perch read only WAV, while BirdNET and VicFrogNET
-   also read MP3 and other formats, so convert every file or the detectors cover different
-   files. This ffmpeg command takes the audio from a video or a phone recording and writes it
-   as a one-channel, 48 kHz, 16-bit WAV. Replace `clip.mp4` with your file, and the output
-   name with the name from step 2.
+1. **Make WAV files.** The inventory and the detectors read only WAV, so convert every file in
+   another format. This ffmpeg command takes the audio from a video or a phone recording and
+   writes it as a one-channel, 48 kHz, 16-bit WAV. Replace `clip.mp4` with your file, and the
+   output name with the name from step 2.
 
    ```bash
    ffmpeg -i clip.mp4 -vn -ac 1 -ar 48000 -c:a pcm_s16le 20250314_105012.wav

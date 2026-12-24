@@ -13,6 +13,8 @@ Usage:
   python run_all.py                              # every profile, every deployment
   python run_all.py --profiles frogs             # one profile
   python run_all.py --deps <site>/<location>     # one deployment
+  python run_all.py --profiles birdnet3 --files-of birds
+                                                 # only the recordings birds has analysed
   python run_all.py --no-resources               # analyse, aggregate and report only
   python run_all.py --refresh                    # also re-check every conservation listing
 """
@@ -111,6 +113,8 @@ def _parse_args() -> argparse.Namespace:
     ap.add_argument("--deps", nargs="+",
                     help="deployment id(s); default = all non-skipped")
     ap.add_argument("--threads", type=int, default=config.THREADS)
+    ap.add_argument("--files-of", choices=list(config.PROFILES), default=None,
+                    help="analyse only the recordings this profile has results for")
     ap.add_argument("--no-resources", action="store_true",
                     help="skip the per-species resource fetch (reference "
                          "calls 06/07, photos 08, conservation status 10) — for a "
@@ -171,8 +175,9 @@ def _run(args: argparse.Namespace) -> None:
             continue
 
         print(f"\n########## profile: {profile}  ({len(deps)} deployment(s)) ##########")
+        files_of = ["--files-of", args.files_of] if args.files_of else []
         analysed = run("step02_run_birdnet.py", "--profile", profile,
-                       "--dep", *deps, "--threads", args.threads)
+                       "--dep", *deps, "--threads", args.threads, *files_of)
         rc_total |= analysed
         store = config.db_path(profile)
         # Two seconds earlier, the coarsest modification time a filesystem keeps.

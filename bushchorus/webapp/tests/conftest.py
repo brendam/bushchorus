@@ -178,7 +178,8 @@ def multigrid_store(tmp_path, monkeypatch, neutral_deployments):
         p = tmp_path / f"{prof}.sqlite"
         _build_mg_store(p, rows)
         paths[prof] = p
-    monkeypatch.setattr(settings.config, "db_path", lambda profile: paths[profile])
+    monkeypatch.setattr(settings.config, "db_path",
+                        lambda profile: paths.get(profile, tmp_path / f"no-{profile}.sqlite"))
 
     cls_csv = tmp_path / "species_class.csv"
     with open(cls_csv, "w") as fh:
@@ -199,8 +200,9 @@ def birds_store(tmp_path, monkeypatch, neutral_deployments):
     path = tmp_path / "detections.sqlite"
     build_detections_store(path)
     monkeypatch.setattr(settings.config, "db_path", lambda profile: path)
-    # With no species_class map the Perch slice of 'bird' is empty, so species counts come
-    # through birds only. A clip pool over class_detectors("bird") holds each detection twice.
+    # With no species_class map the multi-class slices of 'bird' are empty, so species counts
+    # come through birds only. A clip pool over class_detectors("bird") holds each detection
+    # once per detector.
     from webapp import db
     monkeypatch.setattr(settings.config, "species_class_path",
                         lambda: tmp_path / "no_species_class.csv")

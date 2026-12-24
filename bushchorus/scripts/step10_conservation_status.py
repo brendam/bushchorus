@@ -39,6 +39,7 @@ from taxonomy import (
 from user_agent import UA
 
 BIE = "https://bie-ws.ala.org.au/ws"
+NAME_MATCH = "https://namematching-ws.ala.org.au/api/search"
 SPECIES_PAGE = "https://bie.ala.org.au/species/"   # ALA species page for a taxon guid
 FIELDS = ["common_name", "scientific_name", "epbc", "region", "region_status", "source_url"]
 
@@ -47,28 +48,23 @@ def get_json(url: str, retries: int = 3):
     return netfetch.get_json(url, headers=UA, retries=retries)
 
 
-def ala_status(scientific_name: str) -> dict:
-    """ALA's EPBC and ALA_REGION statuses, common name and species page for *scientific_name*,
-    from the first BIE search result. Each field is empty when the search finds nothing."""
-    out = {"epbc": "", "region_status": "", "common": "", "guid": "", "source_url": ""}
-    s = get_json(f"{BIE}/search.json?" +
-                 urllib.parse.urlencode({"q": scientific_name, "pageSize": 1}))
-    results = (s or {}).get("searchResults", {}).get("results", [])
-    if not results:
-        return out
-    out["common"] = (results[0].get("commonNameSingle")
-                     or results[0].get("commonName") or "").strip()
-    guid = results[0].get("guid")
-    if not guid:
-        return out
-    out["guid"] = guid
-    out["source_url"] = SPECIES_PAGE + urllib.parse.quote(guid, safe="")
-    sp = get_json(f"{BIE}/species/" + urllib.parse.quote(guid, safe=""))
-    cs = (sp or {}).get("conservationStatuses") or {}
-    out["epbc"] = (cs.get("AUS", {}) or {}).get("status", "").strip()
-    if config.ALA_REGION:
-        out["region_status"] = (cs.get(config.ALA_REGION, {}) or {}).get("status", "").strip()
-    return out
+def ala_status(scientific_name: str) -> dict | None:
+    """ALA's EPBC and ALA_REGION statuses, common name and species page for *scientific_name*.
+    None when ALA's name matching finds no such species, or only a higher taxon."""
+    m = get_json(f"{NAME_MATCH}?" + urllib.parse.urlencode({"q": scientific_name})) or {}
+    guid = m.get("taxonConceptID")
+    if not guid or m.get("matchType") == "higherMatch":
+        return None
+    page = urllib.parse.quote(guid, safe="")
+    sp = get_json(f"{BIE}/species/{page}") or {}
+    cs = sp.get("conservationStatuses") or {}
+    return {
+        "epbc": (cs.get("AUS") or {}).get("status", "").strip(),
+        "region_status": ((cs.get(config.ALA_REGION) or {}).get("status", "").strip()
+                          if config.ALA_REGION else ""),
+        "common": (sp.get("commonNameSingle") or m.get("vernacularName") or "").strip(),
+        "source_url": SPECIES_PAGE + page,
+    }
 
 
 def read_status_cache(path: Path) -> dict[str, dict]:
@@ -137,24 +133,33 @@ def main():
     common_path = config.species_common_path()
     common_lookup = read_common_lookup(common_path)
     aliases = load_aliases(config.name_aliases_path())
+    synonyms = load_aliases(config.synonyms_path())
     resolved_common: dict[str, str] = {}
     force = (args.species or "").lower()
     lists = f"{config.ALA_REGION} + EPBC" if config.ALA_REGION else "EPBC"
     print(f"{len(species)} species; conservation status from ALA ({lists})"
           f"{' — REFRESH all' if args.refresh else ' — new species only'}\n")
 
-    rows, fetched, kept, listed, failed = [], 0, 0, 0, 0
+    rows, fetched, kept, listed, failed, unmatched = [], 0, 0, 0, 0, 0
     for sci, common in species:
         refetch = needs_status_fetch(sci, existing, refresh=args.refresh, force=force)
         # ALA is also called to fill species_common.csv for a species with no common name.
         want_common = needs_common(common, sci) and (args.refresh or sci not in common_lookup)
         st = None
+        no_match = False
         if refetch or want_common:
             try:
-                st = ala_status(resolve_search_name(sci, aliases))
+                names = (resolve_search_name(sci, aliases), sci, resolve_search_name(sci, synonyms))
+                st = next((found for name in dict.fromkeys(names)
+                           if (found := ala_status(name)) is not None), None)
+                no_match = st is None
             except Exception as e:
                 print(f"  ✗ {common:30} ERROR: {e}")
             time.sleep(0.3)
+        if refetch and no_match:
+            unmatched += 1
+            print(f"  ? {common:30} no species of this name in ALA")
+            continue
         row = status_row(sci, common, st, existing, refetch)
         if want_common and st and st.get("common"):
             resolved_common[sci] = st["common"]
@@ -183,7 +188,8 @@ def main():
         w = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
-    print(f"\nfetched {fetched}, kept {kept} cached, {failed} not fetched; "
+    print(f"\nfetched {fetched}, kept {kept} cached, {failed} not fetched, "
+          f"{unmatched} not matched; "
           f"{listed}/{len(species)} listed — wrote {out}")
 
     if resolved_common:

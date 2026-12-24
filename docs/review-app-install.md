@@ -1,10 +1,10 @@
 # Installing the review app
 
 The review app is a small, server-rendered web app for **browsing and verifying species
-detections** from passive acoustic monitoring. It turns the output of the detectors (BirdNET,
-VicFrogNET, Perch) into reviewable pages: per-species activity, playable clips cut on demand
-from the recordings, reference calls for comparison, and a review workflow that records a
-verdict per detection.
+detections** from passive acoustic monitoring. It turns the output of the detectors (BirdNET
+2.4, BirdNET 3.0, VicFrogNET, Perch) into reviewable pages: per-species activity, playable
+clips cut on demand from the recordings, reference calls for comparison, and a review workflow
+that records a verdict per detection.
 
 This guide covers running and configuring the app. Using the app is in the
 [review app user guide](review-app-user.md).
@@ -103,7 +103,7 @@ the file is part of the image.
 ## The data it expects
 
 The pipeline in `bushchorus/scripts/` produces three folders the app reads. In the paths
-below, `<profile>` is a detector profile: `birds`, `frogs` or `perch`.
+below, `<profile>` is a detector profile: `birds`, `frogs`, `birdnet3` or `perch`.
 
 - `local/results/<profile>/detections.sqlite` — the detections of each detector. The app reads
   them through read-only connections. At startup it also adds its indexes to each file, which

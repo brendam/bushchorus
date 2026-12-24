@@ -78,12 +78,13 @@
         <td class="muted">{{ loop.index }}</td>
         <td><a class="sp" href="/species/{{ r.common_name|urlencode }}?cls={{ cls }}&scope={{ scope }}&sort={{ sort }}">{{ r.display_name or r.common_name }}</a>
             <span class="sci">{{ r.scientific_name }}</span></td>
-        {# Per class detector: its own detection count and precision estimate. #}
+        {# `f` is None until the first clip of the detector's random order is reviewed. #}
         {% for prof in class_detectors %}
         {% set f = r.estimates.get(prof) %}
         {% set others = class_detectors|reject('equalto', prof)|list %}
-        <td class="det-col num small" data-detector="{{ prof }}">{% if r.counts.get(prof) %}{{ "{:,}".format(r.counts[prof]) }}{% endif %}{% if f %}<span class="dp {{ 'provisional' if not f.finished }}"
-          title="Precision {{ (100 * f.point)|round|int }}% of {{ "{:,}".format(r.counts.get(prof, 0)) }} detections · {{ (100 * review_confidence)|round|int }}% interval {{ (100 * f.ci_low)|round|int }}–{{ (100 * f.ci_high)|round|int }}% · run {{ f.run }}, {{ f.verified }} reviewed · range {{ (100 * f.lower)|round|int }}–{{ (100 * f.upper)|round|int }}% (accept-only floor .. +uncertain ceiling) · {{ (100 * f.pct_uncertain)|round|int }}% uncertain{% if not f.finished %} · provisional (not finished){% endif %}{% if others and f.strata.co.verified %} · where {{ detector_labels.get(others[0], 'another detector') }} agrees {{ (100 * f.strata.co.rate)|round|int }}% ({{ f.strata.co.verified }}){% endif %}{% if others and f.strata.alone.verified %} · alone {{ (100 * f.strata.alone.rate)|round|int }}% ({{ f.strata.alone.verified }}){% endif %}">{{ (100 * f.point)|round|int }}%</span>{% endif %}</td>
+        <td class="det-col num small" data-detector="{{ prof }}">{% if r.counts.get(prof) %}{{ "{:,}".format(r.counts[prof]) }}{% endif %}{% if f and f.stage == 'pilot' %}<span class="dp provisional"
+          title="{{ f.more_needed }} more random clip{{ '' if f.more_needed == 1 else 's' }} needed before a precision estimate is shown">{{ f.more_needed }} more</span>{% elif f %}<span class="dp {{ 'provisional' if not f.finished }}"
+          title="Precision {{ (100 * f.point)|round|int }}% of {{ "{:,}".format(r.counts.get(prof, 0)) }} detections · {{ (100 * review_confidence)|round|int }}% interval {{ (100 * f.ci_low)|round|int }}–{{ (100 * f.ci_high)|round|int }}% · run {{ f.run }}, {{ f.verified }} reviewed · range {{ (100 * f.lower)|round|int }}–{{ (100 * f.upper)|round|int }}% (accept-only floor .. +uncertain ceiling) · {{ (100 * f.pct_uncertain)|round|int }}% uncertain{% if not f.finished %} · provisional (not finished){% endif %}{% if others and f.strata.co.verified %} · where {{ detector_labels.get(others[0], 'another detector') if others|length == 1 else 'another detector' }} agrees {{ (100 * f.strata.co.rate)|round|int }}% ({{ f.strata.co.verified }}){% endif %}{% if others and f.strata.alone.verified %} · alone {{ (100 * f.strata.alone.rate)|round|int }}% ({{ f.strata.alone.verified }}){% endif %}">{{ (100 * f.point)|round|int }}%</span>{% endif %}</td>
         {% endfor %}
         <td class="num small">{{ (r.last_obs or '')[:10] }}</td>
         {# Each verdict count links to the species page in All mode, filtered to that status. #}

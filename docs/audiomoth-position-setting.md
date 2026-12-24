@@ -1,9 +1,9 @@
 # AudioMoth position setting
 
 The pipeline needs a position (a latitude and longitude) for every deployment. The position
-gives the deployment its timezone, so detection times are local; gives BirdNET the place and
-the week at the middle of the recording dates, to leave out species that do not occur there
-then; and, when the Perch species list and the class table are built with
+gives the deployment its timezone, so detection times are local; gives BirdNET the place, to
+leave out species that do not occur there (BirdNET 2.4 is also given the week at the middle of
+the recording dates); and, when the Perch species list and the class table are built with
 `--from-deployments`, centres their search on it. This guide is for two readers:
 
 - **You have recordings and the pipeline says a deployment has no position.** Go to
@@ -90,7 +90,7 @@ ids of the deployments with no position. Add a `DEPLOYMENT.txt` to each folder n
 section) and run again.
 
 Only `run_all.py` makes this check. Run on its own, `step02_run_birdnet.py` logs a warning for
-a deployment with no position and analyses it without the bird range filter.
+a deployment with no position and analyses it without BirdNET's range filter.
 
 ## Recordings with no position: add a `DEPLOYMENT.txt`
 

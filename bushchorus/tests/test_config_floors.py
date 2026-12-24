@@ -1,5 +1,4 @@
-"""The confidence floors are settings: BUSHCHORUS_MIN_CONF for the birds and frogs raw floor,
-BUSHCHORUS_PERCH_MIN_CONF and BUSHCHORUS_PERCH_STORE_MIN_CONF for Perch's two."""
+"""The detector profiles' confidence floors, read from the environment when config is imported."""
 from __future__ import annotations
 
 import importlib.util
@@ -8,7 +7,8 @@ import pytest
 
 import config
 
-FLOORS = ("BUSHCHORUS_MIN_CONF", "BUSHCHORUS_PERCH_MIN_CONF", "BUSHCHORUS_PERCH_STORE_MIN_CONF")
+FLOORS = ("BUSHCHORUS_MIN_CONF", "BUSHCHORUS_PERCH_MIN_CONF", "BUSHCHORUS_PERCH_STORE_MIN_CONF",
+          "BUSHCHORUS_BIRDNET3_MIN_CONF", "BUSHCHORUS_BIRDNET3_STORE_MIN_CONF")
 
 
 def _load(monkeypatch, **values):
@@ -31,14 +31,19 @@ def test_unset_floors_keep_the_defaults(monkeypatch):
     assert (mod.PROFILES["birds"]["min_conf"], mod.PROFILES["frogs"]["min_conf"]) == (0.5, 0.5)
     perch = mod.PROFILES["perch"]
     assert (perch["min_conf"], perch["store_min_conf"]) == (0.99, 0.999)
+    birdnet3 = mod.PROFILES["birdnet3"]
+    assert (birdnet3["min_conf"], birdnet3["store_min_conf"]) == (0.25, 0.5)
 
 
 def test_each_floor_is_read_from_its_variable(monkeypatch):
     mod = _load(monkeypatch, BUSHCHORUS_MIN_CONF="0.6", BUSHCHORUS_PERCH_MIN_CONF="0.95",
-                BUSHCHORUS_PERCH_STORE_MIN_CONF="0.995")
+                BUSHCHORUS_PERCH_STORE_MIN_CONF="0.995", BUSHCHORUS_BIRDNET3_MIN_CONF="0.3",
+                BUSHCHORUS_BIRDNET3_STORE_MIN_CONF="0.6")
     assert (mod.PROFILES["birds"]["min_conf"], mod.PROFILES["frogs"]["min_conf"]) == (0.6, 0.6)
     perch = mod.PROFILES["perch"]
     assert (perch["min_conf"], perch["store_min_conf"]) == (0.95, 0.995)
+    birdnet3 = mod.PROFILES["birdnet3"]
+    assert (birdnet3["min_conf"], birdnet3["store_min_conf"]) == (0.3, 0.6)
 
 
 def test_a_floor_that_is_not_a_number_names_its_variable(monkeypatch):

@@ -118,7 +118,7 @@ reached from two species pages is one row of `review`.
 
 | Column | Meaning |
 |---|---|
-| `profile` | The detector: `birds`, `frogs`, `perch`, or `human`. |
+| `profile` | The detector: `birds`, `frogs`, `birdnet3`, `perch`, or `human`. |
 | `deployment_id`, `file` | The recording. |
 | `start_ms` | The window's start, `round(start_s × 1000)`. |
 | `scientific_name` | The species reviewed, by its canonical scientific name. |
@@ -126,7 +126,7 @@ reached from two species pages is one row of `review`.
 | `verdict` | `accept`, `likely`, `uncertain`, `reject` or `not-reviewed`. A `not-reviewed` row holds a note or annotation saved without a verdict, or a cleared verdict. |
 | `remarks`, `annotations` | The note, and a sorted JSON list of annotation keys. |
 | `clip_mode` | The mode the clip was shown in: `top:<detector>`, `bottom:<detector>` (the Lowest button), `random`, `random:<detector>` or `all`. |
-| `row_kind` | `primary` (the clip itself), `cospecies` (a same-window row), `crossgrid` (a row for the same window seen by the other grid's detector) or `human`. |
+| `row_kind` | `primary` (the clip itself), `cospecies` (a same-window row), `crossgrid` (a row from an overlapping window of a detector on the other grid) or `human`. |
 | `draw_params` | The page's settings when the verdict was saved, as JSON: `scope`, `scope_ids` (null for all data), `status`, `q`, `n`, `pool_n` (the clips the mode served from), `app` (the build), `page` in All mode, `clip` and `by` when used, `order_salt` in Random mode, and `relisten` (the stored verdict and the kind) on a re-listen event. An audit record: nothing reads it when deciding which verdicts enter the precision estimate. |
 | `heard_span` | JSON `[lo, hi]`: the seconds of the recording loaded in the player when saving. |
 | `confirmed_from` | The `reviewer_id` whose verdict this save confirmed. NULL for an independent verdict, and cleared by a later plain verdict. |

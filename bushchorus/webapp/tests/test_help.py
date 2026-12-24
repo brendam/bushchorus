@@ -116,7 +116,7 @@ def test_about_page_names_every_detector_and_source(client, review_dir, access, 
     body = re.sub(r'\s+', ' ', r.text)
     plain = re.sub(r'<sup>.*?</sup>', '', body)  # without the footnote markers
     # every detector is named on a bird page, with its classes
-    assert '<b>BirdNET</b> for birds' in plain and '<b>VicFrogNET</b> for frogs' in plain
+    assert '<b>BirdNET 2.4</b> for birds' in plain and '<b>VicFrogNET</b> for frogs' in plain
     assert 'and <b>Perch</b> for every class.' in plain
     # every source has a link and its footnote
     for anchor in ("src-birdnet", "src-vicfrognet", "src-perch", "src-xeno-canto",

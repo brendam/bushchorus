@@ -1,9 +1,9 @@
 #!/usr/bin/env python
 """Run a detector profile over deployment folders.
 
-A BirdNET profile runs birdnet_analyzer.analyze on each folder, writing one results CSV per
-WAV into config.raw_out_dir(). The perch profile runs perch_infer in-process. A re-run skips
-files that already have results.
+A BirdNET profile runs birdnet_analyzer.analyze over each folder's WAVs in batches, writing
+one results CSV per WAV into config.raw_out_dir(). The perch profile runs perch_infer
+in-process. A re-run skips files that already have results.
 
 Usage:
   python step02_run_birdnet.py --all                        # every deployment
@@ -11,13 +11,17 @@ Usage:
   python step02_run_birdnet.py --dep <site>/<location>      # one deployment
   python step02_run_birdnet.py --pilot                      # config.PILOT_ID only
   python step02_run_birdnet.py --all --min_conf 0.6         # override the profile's floor
+  python step02_run_birdnet.py --all --profile birdnet3 --files-of birds
+                                                            # only the WAVs birds has analysed
 """
 from __future__ import annotations
 
 import argparse
 import logging
+import re
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -31,6 +35,7 @@ import am_meta
 import runlog
 
 PY = sys.executable  # BirdNET-Analyzer runs under this interpreter
+BATCH_SIZE = 500
 log = logging.getLogger(__name__)
 
 
@@ -59,7 +64,50 @@ def deployment_midpoint_week(dep: dict) -> int | None:
     return week if 1 <= week <= 48 else None
 
 
-def run_deployment(dep: dict, profile: str, min_conf: float, threads: int) -> int:
+def analysed_stems(out: Path) -> set[str]:
+    """The WAV stems that have a results CSV in *out*, whichever detector wrote it."""
+    if not out.exists():
+        return set()
+    return {re.sub(r"\.[A-Za-z0-9_]+$", "", p.name[:-len(".results.csv")])
+            for p in out.glob("*.results.csv")}
+
+
+def files_to_analyse(dep: dict, profile: str, files_of: str | None = None) -> list[str]:
+    """The deployment's WAV names without *profile* results. *files_of* keeps only the names
+    that profile has results for."""
+    folder = config.deployment_audio_dir(dep)
+    done = analysed_stems(config.raw_out_dir(dep, profile))
+    todo = sorted(p.name for p in folder.iterdir()
+                  if p.suffix.lower() == ".wav" and not p.name.startswith(".")
+                  and p.stem not in done)
+    if files_of is not None:
+        theirs = analysed_stems(config.raw_out_dir(dep, files_of))
+        todo = [n for n in todo if Path(n).stem in theirs]
+    return todo
+
+
+def analyze_command(indir: Path, out: Path, prof: dict, min_conf: float, threads: int,
+                    geo: list[str]) -> list[str]:
+    """The analyser command for one batch folder. *geo* holds the range-filter arguments."""
+    cmd = [
+        PY, "-m", "birdnet_analyzer.analyze", str(indir),
+        "-o", str(out),
+        "--min_conf", str(min_conf),
+        "--n_workers", str(threads),
+        "--rtype", "csv",
+        "--split_tables",
+    ]
+    if prof["classifier"] is not None:
+        # A custom classifier replaces BirdNET's model. Its labels load from the *_Labels.txt
+        # beside the .tflite.
+        cmd += ["--classifier", str(prof["classifier"])]
+    else:
+        cmd += ["--birdnet", str(prof["model"])]
+    return cmd + geo
+
+
+def run_deployment(dep: dict, profile: str, min_conf: float, threads: int,
+                   files_of: str | None = None) -> int:
     prof = config.get_profile(profile)
     if prof["classifier"] == "perch":
         # Perch runs in-process through perch_infer.
@@ -71,28 +119,24 @@ def run_deployment(dep: dict, profile: str, min_conf: float, threads: int) -> in
     log.info("=== [%s] %s ===", profile, dep["id"])
     log.info("audio : %s", folder)
     log.info("out   : %s", out)
-    cmd = [
-        PY, "-m", "birdnet_analyzer.analyze", str(folder),
-        "-o", str(out),
-        "--min_conf", str(min_conf),
-        "-t", str(threads),
-        "--rtype", "csv",
-        "--skip_existing_results",
-    ]
+    todo = files_to_analyse(dep, profile, files_of)
+    log.info("files : %d to analyse%s", len(todo),
+             f" (only those {files_of} has analysed)" if files_of else "")
+    if not todo:
+        return 0
     if prof["classifier"] is not None:
-        # A custom classifier replaces BirdNET's model. Its labels load from the *_Labels.txt
-        # beside the .tflite, and it ignores location and week.
-        cmd += ["--classifier", str(prof["classifier"])]
         log.info("model : %s", Path(prof["classifier"]).name)
+    else:
+        log.info("model : BirdNET %s", prof["model"])
+    geo: list[str] = []
     if prof["use_geo"]:
-        # BirdNET's range filter: the deployment's resolved location and midpoint week.
-        week = deployment_midpoint_week(dep)
+        week = deployment_midpoint_week(dep) if prof["use_week"] else None
         loc = location.resolve_location(dep, folder)
         if loc is not None:
-            cmd += ["--lat", str(loc.lat), "--lon", str(loc.lon)]
+            geo += ["--lat", str(loc.lat), "--lon", str(loc.lon)]
             if week is not None:                   # without --week the filter covers the whole year
-                cmd += ["--week", str(week)]
-            cmd += ["--additional_columns", "lat", "lon", "week"]
+                geo += ["--week", str(week)]
+            geo += ["--additional_columns", "lat", "lon", "week"]
             log.info("coords: %s, %s (%s)  week=%s", loc.lat, loc.lon, loc.source,
                      week if week is not None else "off")
         else:
@@ -101,7 +145,15 @@ def run_deployment(dep: dict, profile: str, min_conf: float, threads: int) -> in
             log.warning("coords: NONE — BirdNET geographic range filter disabled "
                         "(set a location; see docs/audiomoth-position-setting.md)")
     log.info("min_conf=%s  threads=%s", min_conf, threads)
-    return subprocess.call(cmd)
+    for i in range(0, len(todo), BATCH_SIZE):
+        batch = todo[i:i + BATCH_SIZE]
+        with tempfile.TemporaryDirectory(prefix="bushchorus-batch-") as td:
+            for name in batch:
+                (Path(td) / name).symlink_to(folder / name)
+            rc = subprocess.call(analyze_command(Path(td), out, prof, min_conf, threads, geo))
+        if rc != 0:
+            return rc
+    return 0
 
 
 def main():
@@ -113,13 +165,19 @@ def main():
     g.add_argument("--dep", nargs="+", help="specific deployment id(s)")
     ap.add_argument("--profile", default=config.DEFAULT_PROFILE,
                     choices=list(config.PROFILES),
-                    help="birds = default BirdNET, frogs = VicFrogNET")
+                    help="birds = BirdNET 2.4, birdnet3 = BirdNET 3.0, frogs = VicFrogNET, "
+                         "perch = Perch 2.0")
     ap.add_argument("--min_conf", type=float, default=None,
                     help="override the profile's confidence threshold")
     ap.add_argument("--threads", type=int, default=config.THREADS)
+    ap.add_argument("--files-of", choices=list(config.PROFILES), default=None,
+                    help="analyse only the recordings this profile has results for")
     args = ap.parse_args()
 
     prof = config.get_profile(args.profile)
+    if args.files_of is not None and prof["classifier"] == "perch":
+        sys.exit(f"--files-of does not apply to the {args.profile!r} profile: "
+                 "perch runs over every recording of a deployment.")
     min_conf = args.min_conf if args.min_conf is not None else prof["min_conf"]
     if config.classifier_file_missing(prof):
         sys.exit(f"profile {args.profile!r} classifier not found: {prof['classifier']}\n"
@@ -153,7 +211,7 @@ def main():
         start_dt = datetime.now()
         t0 = time.perf_counter()
 
-        rc = run_deployment(dep, args.profile, min_conf, args.threads)
+        rc = run_deployment(dep, args.profile, min_conf, args.threads, args.files_of)
 
         elapsed = time.perf_counter() - t0
         end_dt = datetime.now()

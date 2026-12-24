@@ -20,10 +20,10 @@ Some terms used throughout:
 - A **deployment** is one location's folder of recordings, `<site>/<location>`, listed in the
   local settings file, `bushchorus/local/deployments.local.toml` (see the data organisation
   guide's section on [the local settings file](data-organization.md#the-local-settings-file)).
-- A **detector profile** is one of the three detectors and its settings: `birds` (BirdNET),
-  `frogs` (VicFrogNET) or `perch` (Perch 2.0). The `--profile` and `--profiles` options below
-  take these names. The models are described in the [detectors guide](detectors.md). A **site
-  profile** is the file `local/profiles/<site>.toml`.
+- A **detector profile** is one of the four detectors and its settings: `birds` (BirdNET 2.4),
+  `frogs` (VicFrogNET), `birdnet3` (BirdNET 3.0) or `perch` (Perch 2.0). The `--profile` and
+  `--profiles` options below take these names. The models are described in the [detectors guide](detectors.md).
+  A **site profile** is the file `local/profiles/<site>.toml`.
 - The **detection store** is the database of a detector profile's detections,
   `local/results/<profile>/detections.sqlite`.
 - The **review app** plays each detection for a person to accept or reject (see the
@@ -42,8 +42,8 @@ cd bushchorus
 The two commands of a first run, `step01_inventory.py` and then
 `run_all.py --profiles birds frogs`, are in the getting-started guide's [4. Run the pipeline](getting-started.md#4-run-the-pipeline)
 step. `run_all.py` does not run step 1. It runs steps 2 to 11 over every deployment not marked
-`skip = true`. Name the detector profiles until Perch is set up: a run with no `--profiles`
-includes `perch`, and without Perch's packages its steps fail and the run ends with a non-zero
+`skip = true`. Name the detector profiles you want: a run with no `--profiles` includes all
+four. Until Perch's packages are installed, its steps fail and the run ends with a non-zero
 status. Every option of every script is in the [scripts reference](scripts-reference.md).
 
 ## Stages
@@ -56,7 +56,7 @@ Each row is one step: its script and what it does.
 | Step | Script | What it does |
 |------|--------|--------------|
 | 1 | `step01_inventory.py` | Lists every WAV of every deployment in `local/reports/inventory.csv`, with its start time, size, sample rate, gain and position. The reports read it for recorded hours, and the review app for its effort chart. Not run by `run_all.py`. |
-| 2 | `step02_run_birdnet.py` | Runs the detector, whichever of the three it is, over each deployment's recordings and writes one results CSV per WAV under `local/results/<profile>/raw/<site>/<location>/`. A WAV that already has a results CSV is skipped. |
+| 2 | `step02_run_birdnet.py` | Runs the detector, whichever of the four it is, over each deployment's recordings and writes one results CSV per WAV under `local/results/<profile>/raw/<site>/<location>/`. A WAV that already has a results CSV is skipped. |
 | 3 | `step03_aggregate.py` | Rebuilds the detection store and `detections.csv` from every raw results CSV of the detector profile. Works out each detection's time and attaches the deployment's position. See [What step 3 keeps](#what-step-3-keeps). |
 | 5 | `step05_report.py` | Writes the summary tables and charts in `local/reports/<profile>/` from the detection store. |
 | 7 | `step07_vicfrognet_reference_clips.py` | `frogs` only, and only when the optional VicFrogNET training data is in `models/vicfrognet/training_data/` (see the [getting-started guide](getting-started.md#2-get-the-frog-model-vicfrognet)): installs training clips as the reference calls for the frogs detected. |
@@ -68,8 +68,8 @@ Each row is one step: its script and what it does.
 Steps 6, 8 and 10 fetch from the internet. `run_all.py --no-resources` skips steps 6, 7, 8 and
 10. How the sources are chosen is in the [reference calls guide](reference-calls.md).
 
-Step 2 differs by detector profile: only `birds` uses a range filter, and `perch` is held to a
-species list. See the detectors guide's [Birds](detectors.md#birds-birdnet-v24) section.
+Step 2 differs by detector profile: `birds` and `birdnet3` use a range filter, and `perch` is
+held to a species list. See the detectors guide's [Birds](detectors.md#birds-birdnet-24) and [BirdNET 3.0](detectors.md#birdnet-30-birds-frogs-mammals-and-insects) sections.
 
 ```text
 recordings ─► step 1 ─► local/reports/inventory.csv
@@ -144,6 +144,14 @@ detection store and reports are still rebuilt from the raw results of every depl
 
 ```bash
 python scripts/run_all.py --profiles frogs --deps my-site/dam
+```
+
+**Run another detector on the same recordings.** `--files-of` analyses only the recordings that
+another detector profile has results for, so the two can be compared. It does not work with
+`perch`.
+
+```bash
+python scripts/run_all.py --profiles birdnet3 --files-of birds
 ```
 
 **Analyse recordings again.** Step 2 skips a WAV that has a results CSV. Delete the file's CSV,

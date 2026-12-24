@@ -3,7 +3,15 @@ from __future__ import annotations
 
 import sqlite3
 
+import pytest
+
 import build_species_class as b
+
+
+@pytest.fixture(autouse=True)
+def no_birdnet_models(monkeypatch, tmp_path):
+    """A birdnet model folder that does not exist, so no test reads the downloaded labels."""
+    monkeypatch.setenv("BIRDNET_APP_DATA", str(tmp_path / "birdnet"))
 
 # ============================ pure classifier ==================================
 
@@ -115,13 +123,36 @@ def test_build_class_sets_buckets_each_taxon(tmp_path):
         birdnet_labels_path=birds_lbl, vicfrognet_labels=frog_lbls, canids_path=canids,
         get_json=_fake_ala({"Mammalia": ["Phascolarctos cinereus", "Trichosurus vulpecula"],
                             "Reptilia": ["Tiliqua scincoides"]}))
-    d = dict(sets)
+    d = dict(sets[:4])
     assert "Corvus mellori" in d["bird"] and "Anas superciliosa" in d["bird"]
     assert "Crinia signifera" in d["frog"] and "Litoria ewingii" in d["frog"]
     assert "Vulpes vulpes" in d["mammal"] and "Phascolarctos cinereus" in d["mammal"]
     assert "Tiliqua scincoides" in d["other"]
-    # order is precedence: frog, mammal, bird, other
-    assert [c for c, _ in sets] == ["frog", "mammal", "bird", "other"]
+    # order is precedence: frog, mammal, bird, other, then BirdNET 3.0's frog, mammal, bird
+    assert [c for c, _ in sets] == ["frog", "mammal", "bird", "other",
+                                    "frog", "mammal", "bird"]
+
+
+def test_a_name_no_other_source_holds_takes_its_birdnet3_taxon_group(tmp_path):
+    bn3 = tmp_path / "birdnet" / "acoustic-models" / "v3.0" / "labels_raw-abc.csv"
+    bn3.parent.mkdir(parents=True)
+    bn3.write_text(
+        "\ufeffix,scientific_name,common_name,taxon_group\n"
+        "0,Corvus mellori,Little Raven,Amphibia\n"
+        "1,Limnodynastes dumerilii,Pobblebonk,Amphibia\n"
+        "2,Petaurus notatus,Krefft's Glider,Mammalia\n"
+        "3,Ninox boobook,Southern Boobook,Aves\n"
+        "4,Teleogryllus commodus,Black Field Cricket,Insecta\n", encoding="utf-8")
+    birds_lbl = tmp_path / "bn.txt"
+    birds_lbl.write_text("Corvus mellori_Little Raven\n")
+    sets = b.build_class_sets(
+        locations=[], birds_store=set(), frogs_store=set(), birdnet_labels_path=birds_lbl,
+        vicfrognet_labels=tmp_path / "none.txt", canids_path=tmp_path / "none.txt")
+    out = b.classify({"Corvus mellori", "Limnodynastes dumerilii", "Petaurus notatus",
+                      "Ninox boobook", "Teleogryllus commodus"}, sets)
+    assert out == {"Corvus mellori": "bird", "Limnodynastes dumerilii": "frog",
+                   "Petaurus notatus": "mammal", "Ninox boobook": "bird",
+                   "Teleogryllus commodus": "other"}
 
 
 def test_build_class_sets_classifies_koala_as_mammal_end_to_end(tmp_path):
