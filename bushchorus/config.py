@@ -93,7 +93,7 @@ def _env_float(name: str, default: float) -> float:
 
 # The raw floor of the birds and frogs profiles; Perch's two are in its PROFILES entry.
 MIN_CONF = _env_float("BUSHCHORUS_MIN_CONF", 0.5)
-THREADS = 8              # analyser worker threads
+THREADS = min(8, os.cpu_count() or 1)  # analyser worker threads
 
 # Largest gap in seconds between same-species detections at one deployment that reports
 # merge into one vocal event. Events are derived at report time.

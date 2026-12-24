@@ -171,6 +171,16 @@ def test_the_analyzer_writes_one_table_per_file_with_a_chosen_model(monkeypatch,
         assert "--birdnet" not in cmd and cmd[cmd.index("--classifier") + 1] == classifier
 
 
+@pytest.mark.parametrize(("cores", "workers"), [(2, "2"), (10, "4"), (None, "1")])
+def test_the_analyzer_never_asks_for_more_workers_than_cores(monkeypatch, tmp_path, cores,
+                                                             workers):
+    seen: list[list[str]] = []
+    monkeypatch.setattr(rs.subprocess, "run", lambda cmd, **kw: seen.append(cmd))
+    monkeypatch.setattr("os.cpu_count", lambda: cores)
+    rs._analyze(tmp_path / "in", tmp_path / "out", None)
+    assert seen[0][seen[0].index("--n_workers") + 1] == workers
+
+
 # --- a failed run is reported, not read as silence --------------------------------
 
 def test_a_failed_analyzer_run_is_printed_and_unscored(monkeypatch, tmp_path, capsys):

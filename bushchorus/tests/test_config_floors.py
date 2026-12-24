@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 
 import pytest
 
@@ -49,3 +50,9 @@ def test_each_floor_is_read_from_its_variable(monkeypatch):
 def test_a_floor_that_is_not_a_number_names_its_variable(monkeypatch):
     with pytest.raises(ValueError, match="BUSHCHORUS_MIN_CONF"):
         _load(monkeypatch, BUSHCHORUS_MIN_CONF="high")
+
+
+@pytest.mark.parametrize(("cores", "threads"), [(2, 2), (4, 4), (8, 8), (10, 8), (None, 1)])
+def test_the_default_threads_never_exceed_the_machines_cores(monkeypatch, cores, threads):
+    monkeypatch.setattr(os, "cpu_count", lambda: cores)
+    assert _load(monkeypatch).THREADS == threads

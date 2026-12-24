@@ -8,6 +8,7 @@ birdnet_analyzer.analyze.
 """
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -39,7 +40,7 @@ def _analyze(indir: Path, outdir: Path, classifier: str | None) -> None:
     filter: a reference recording can come from anywhere."""
     cmd = [sys.executable, "-m", "birdnet_analyzer.analyze", str(indir),
            "--output", str(outdir), "--rtype", "csv", "--split_tables", "--min_conf", "0.0",
-           "--n_workers", "4"]
+           "--n_workers", str(min(4, os.cpu_count() or 1))]
     if classifier:
         cmd += ["--classifier", str(classifier)]
     else:
